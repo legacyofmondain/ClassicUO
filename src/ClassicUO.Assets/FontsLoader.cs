@@ -2880,6 +2880,14 @@ namespace ClassicUO.Assets
                 {
                     tag = HTML_TAG_TYPE.HTT_I;
                 }
+                else if (span.Equals("strong".AsSpan(), StringComparison.InvariantCultureIgnoreCase))
+                {
+                    tag = HTML_TAG_TYPE.HTT_B;
+                }
+                else if (span.Equals("em".AsSpan(), StringComparison.InvariantCultureIgnoreCase))
+                {
+                    tag = HTML_TAG_TYPE.HTT_I;
+                }
                 else if (span.Equals("a".AsSpan(), StringComparison.InvariantCultureIgnoreCase))
                 {
                     tag = HTML_TAG_TYPE.HTT_A;

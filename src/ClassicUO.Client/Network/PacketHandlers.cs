@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+﻿// SPDX-License-Identifier: BSD-2-Clause
 
 using ClassicUO.Assets;
 using ClassicUO.Configuration;
@@ -6588,6 +6588,12 @@ namespace ClassicUO.Network
 
             bool textBoxFocused = false;
 
+            // The original client draws gump TEXT entries in a later layer than
+            // images, so scripts that emit text before the gump's background
+            // still have it shown on top: defer all text controls here.
+            List<(Control control, int page)> deferredTextControls =
+                new List<(Control, int)>();
+
             for (int cnt = 0; cnt < cmdlen; cnt++)
             {
                 List<string> gparams = _cmdparser.GetTokens(cmdlist[cnt], false);
@@ -6636,7 +6642,7 @@ namespace ClassicUO.Network
                     string.Equals(entry, "croppedtext", StringComparison.InvariantCultureIgnoreCase)
                 )
                 {
-                    gump.Add(new CroppedText(gparams, lines), page);
+                    deferredTextControls.Add((new CroppedText(gparams, lines), page));
                 }
                 else if (
                     string.Equals(entry, "tilepicasgumppic", StringComparison.InvariantCultureIgnoreCase) ||
@@ -6789,14 +6795,13 @@ namespace ClassicUO.Network
                     string.Equals(entry, "htmlgump", StringComparison.InvariantCultureIgnoreCase)
                 )
                 {
-                    gump.Add(new HtmlControl(gparams, lines), page);
+                    deferredTextControls.Add((new HtmlControl(gparams, lines), page));
                 }
                 else if (
                     string.Equals(entry, "xmfhtmlgump", StringComparison.InvariantCultureIgnoreCase)
                 )
                 {
-                    gump.Add(
-                        new HtmlControl(
+                    deferredTextControls.Add((new HtmlControl(
                             int.Parse(gparams[1]),
                             int.Parse(gparams[2]),
                             int.Parse(gparams[3]),
@@ -6811,8 +6816,7 @@ namespace ClassicUO.Network
                         {
                             IsFromServer = true
                         },
-                        page
-                    );
+                    page));
                 }
                 else if (
                     string.Equals(
@@ -6829,8 +6833,7 @@ namespace ClassicUO.Network
                         color = 0x00FFFFFF;
                     }
 
-                    gump.Add(
-                        new HtmlControl(
+                    deferredTextControls.Add((new HtmlControl(
                             int.Parse(gparams[1]),
                             int.Parse(gparams[2]),
                             int.Parse(gparams[3]),
@@ -6845,8 +6848,8 @@ namespace ClassicUO.Network
                         {
                             IsFromServer = true
                         },
-                        page
-                    );
+
+                    page));
                 }
                 else if (
                     string.Equals(entry, "xmfhtmltok", StringComparison.InvariantCultureIgnoreCase)
@@ -6872,8 +6875,7 @@ namespace ClassicUO.Network
                         }
                     }
 
-                    gump.Add(
-                        new HtmlControl(
+                    deferredTextControls.Add((new HtmlControl(
                             int.Parse(gparams[1]),
                             int.Parse(gparams[2]),
                             int.Parse(gparams[3]),
@@ -6895,8 +6897,8 @@ namespace ClassicUO.Network
                         {
                             IsFromServer = true
                         },
-                        page
-                    );
+
+                    page));
                 }
                 else if (string.Equals(entry, "page", StringComparison.InvariantCultureIgnoreCase))
                 {
@@ -6925,7 +6927,7 @@ namespace ClassicUO.Network
                 {
                     if (gparams.Count >= 5)
                     {
-                        gump.Add(new Label(gparams, lines), page);
+                        deferredTextControls.Add((new Label(gparams, lines), page));
                     }
                 }
                 else if (
@@ -7122,6 +7124,11 @@ namespace ClassicUO.Network
                 {
                     Log.Warn($"Invalid Gump Command: \"{gparams[0]}\"");
                 }
+            }
+
+            foreach ((Control control, int deferredPage) in deferredTextControls)
+            {
+                gump.Add(control, deferredPage);
             }
 
             if (mustBeAdded)
