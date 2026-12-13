@@ -56,6 +56,13 @@ namespace ClassicUO.Configuration
 
         [JsonPropertyName("fps")] public int FPS { get; set; } = 60;
 
+        /// <summary>
+        ///     Whether the original game intro videos (.bik) play before the login
+        ///     screen. Requires the native binkdec library next to the executable;
+        ///     when unavailable the intros are skipped silently.
+        /// </summary>
+        [JsonPropertyName("playvideos")] public bool PlayVideos { get; set; } = true;
+
         [JsonPropertyName("screen_scale")] public float ScreenScale { get; set; } = 1f;
 
         [JsonConverter(typeof(NullablePoint2Converter))] [JsonPropertyName("window_position")] public Point? WindowPosition { get; set; }

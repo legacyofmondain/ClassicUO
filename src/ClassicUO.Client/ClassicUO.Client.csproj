@@ -89,6 +89,13 @@
     <_IsLinux Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::Linux)))' == 'true'">true</_IsLinux>
   </PropertyGroup>
 
+  <!-- Builds the libbinkdec intro-video decoder (binkdec.dll) when an MSVC
+       toolchain is available; the dll is then copied to the output folder by
+       CopyExternalDeps_build. No compiler = skipped, intros disabled. -->
+  <Target Name="BuildBinkDec" BeforeTargets="CopyExternalDeps_build" AfterTargets="Build" Condition="'$(_IsWindows)' == 'true'">
+    <Exec Command="$(ProjectDir)..\..\scripts\build_binkdec.bat" IgnoreExitCode="true" />
+  </Target>
+
   <Target Name="CopyExternalDeps_build" AfterTargets="Build">
     <Copy SourceFiles="@(DataFiles_x64)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="'$(_IsWindows)' == 'true'" />
     <Copy SourceFiles="@(DataFiles_lib64)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="'$(_IsLinux)' == 'true'" />

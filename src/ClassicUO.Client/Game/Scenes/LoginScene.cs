@@ -15,6 +15,7 @@ using ClassicUO.Utility.Logging;
 using Microsoft.Xna.Framework;
 using SDL3;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -60,6 +61,9 @@ namespace ClassicUO.Game.Scenes
         public static string Account { get; internal set; }
         public string Password { get; private set; }
         public bool CanAutologin => _autoLogin || Reconnect;
+
+        private static readonly string[] _preSplashVideos = { "osilogo.bik", "ealogo.bik" };
+        private static readonly string _postSplashVideo = "intro.bik";
         public (int min, int max) LoginDelay { get; private set; }
 
 
@@ -107,9 +111,17 @@ namespace ClassicUO.Game.Scenes
             }
 
             UIManager.Add(new LoginBackground(_world));
-            UIManager.Add(_currentGump = new LoginGump(_world, this));
 
-            Client.Game.Audio.PlayMusic(Client.Game.Audio.LoginMusicIndex, false, true);
+            // startup sequence: osilogo.bik -> ealogo.bik -> splash gump (3s)
+            // -> intro.bik -> the login gump + its music are revealed when
+            // everything completes
+            if (StartIntroSequence())
+            {
+                // login music starts when the login is revealed, after the video
+                return;
+            }
+
+            ShowLogin();
 
             if (CanAutologin && CurrentLoginStep != LoginSteps.Main || CUOEnviroment.SkipLoginScreen)
             {
@@ -120,6 +132,162 @@ namespace ClassicUO.Game.Scenes
                     Connect(Settings.GlobalSettings.Username, Crypter.Decrypt(Settings.GlobalSettings.Password));
                 }
             }
+        }
+
+        /// <summary>
+        ///     Builds and adds the startup sequence: osilogo.bik -> ealogo.bik ->
+        ///     splash gump (3s hold) -> intro.bik. The login gump and its music
+        ///     are revealed when everything completes. Returns false when none
+        ///     of the videos exist and the splash was added directly.
+        /// </summary>
+        private bool StartIntroSequence()
+        {
+            if (!Settings.GlobalSettings.PlayVideos)
+            {
+                return false;
+            }
+
+            List<string> preSplash = new List<string>();
+
+            foreach (string video in _preSplashVideos)
+            {
+                string path = FindBik(video);
+
+                if (path != null)
+                {
+                    preSplash.Add(path);
+                }
+            }
+
+            string introBik = FindBik(_postSplashVideo);
+
+            if (preSplash.Count == 0 && introBik == null)
+            {
+                return false;
+            }
+
+            Point size = CurrentUiSize();
+
+            // splash -> intro.bik -> login (skips the pre-splash list when the
+            // intro itself is absent)
+            string[] captions = LoadIntroCaptions();
+
+            Action afterSplash = introBik != null
+                ? () => UIManager.Add(new IntroVideoGump(_world, new List<string> { introBik }, ShowLogin, captions))
+                : ShowLogin;
+
+            if (preSplash.Count > 0)
+            {
+                UIManager.Add(new IntroVideoGump(_world, preSplash, () =>
+                    UIManager.Add(new SplashGump(_world, size, afterSplash))));
+            }
+            else
+            {
+                afterSplash();
+            }
+
+            return true;
+        }
+
+        private void ShowLogin()
+        {
+            _currentGump = new LoginGump(_world, this);
+            UIManager.Add(_currentGump);
+
+            Client.Game.Audio.PlayMusic(Client.Game.Audio.LoginMusicIndex, false, true);
+        }
+
+        private Point CurrentUiSize()
+        {
+            Rectangle ui = Client.Game.UiLogicalRectangle;
+
+            return new Point(
+                Math.Max(320, ui.Width),
+                Math.Max(240, ui.Height)
+            );
+        }
+
+        /// <summary>
+        ///     Loads the intro movie captions from the client's Intro.<lang> IFF
+        ///     file (TEXT chunk, null-terminated records); null when absent.
+        /// </summary>
+        private static string[] LoadIntroCaptions()
+        {
+            string lang = Settings.GlobalSettings.Language.ToLowerInvariant();
+
+            string path = System.IO.Path.Combine(
+                Settings.GlobalSettings.UltimaOnlineDirectory ?? string.Empty,
+                "Intro." + (string.IsNullOrEmpty(lang) ? "enu" : lang)
+            );
+
+            if (!System.IO.File.Exists(path))
+            {
+                path = System.IO.Path.Combine(
+                    Settings.GlobalSettings.UltimaOnlineDirectory ?? string.Empty,
+                    "Intro.enu"
+                );
+
+                if (!System.IO.File.Exists(path))
+                {
+                    return null;
+                }
+            }
+
+            byte[] data;
+
+            try
+            {
+                data = System.IO.File.ReadAllBytes(path);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+
+            // scan for the TEXT chunk (id, be32 size, payload) and split its
+            //  -separated caption records
+            int textPos = -1;
+            int textSize = 0;
+
+            for (int i = 0; data != null && i + 12 <= data.Length - 8; i++)
+            {
+                if (data[i] == (byte) 'T' && data[i + 1] == (byte) 'E' && data[i + 2] == (byte) 'X' && data[i + 3] == (byte) 'T')
+                {
+                    // chunk layout: id (4 bytes) then be32 size then payload
+                    textSize = (data[i + 4] << 24) | (data[i + 5] << 16) | (data[i + 6] << 8) | data[i + 7];
+                    textPos = i + 8;
+
+                    break;
+                }
+            }
+
+            if (textPos < 0 || textSize <= 0 || textPos + textSize > data.Length)
+            {
+                return null;
+            }
+
+            string payload = System.Text.Encoding.Latin1.GetString(data, textPos, textSize);
+
+            string[] records = payload.Split('\0');
+
+            return records.Length > 0 ? records : null;
+        }
+
+        private static string FindBik(string name)
+        {
+            // intros live in the <ultimaonlinedirectory>\Music folder
+            string baseDir = Settings.GlobalSettings.UltimaOnlineDirectory;
+
+            string path = System.IO.Path.Combine(baseDir ?? string.Empty, "Music", name);
+
+            if (System.IO.File.Exists(path))
+            {
+                return path;
+            }
+
+            path = System.IO.Path.Combine(baseDir ?? string.Empty, name);
+
+            return System.IO.File.Exists(path) ? path : null;
         }
 
         /// <summary>
