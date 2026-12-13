@@ -2738,7 +2738,6 @@ namespace ClassicUO.Assets
                     case HTML_TAG_TYPE.HTT_U:
                     case HTML_TAG_TYPE.HTT_P:
                         info.Flags |= current.Flags;
-                        info.Align = current.Align;
 
                         break;
 
