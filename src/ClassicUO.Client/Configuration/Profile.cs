@@ -264,8 +264,6 @@ namespace ClassicUO.Configuration
 
         public bool SallosEasyGrab { get; set; }
 
-        public bool JournalDarkMode { get; set; }
-
         public byte ContainersScale { get; set; } = 100;
 
         public bool ScaleItemsInsideContainers { get; set; }

@@ -2,11 +2,10 @@
 
 using ClassicUO.Configuration;
 using ClassicUO.Game.Data;
-using ClassicUO.Game.Managers;
 using ClassicUO.Game.Scenes;
+using ClassicUO.Game.Managers;
 using ClassicUO.Game.UI.Controls;
 using ClassicUO.Input;
-using ClassicUO.Resources;
 using ClassicUO.Utility.Collections;
 using System;
 using System.Xml;
@@ -38,39 +37,6 @@ namespace ClassicUO.Game.UI.Gumps
                     TitleGumpID = 0x82A
                 }
             );
-
-            const ushort DARK_MODE_JOURNAL_HUE = 903;
-
-            string str = ResGumps.DarkMode;
-            int width = Client.Game.UO.FileManager.Fonts.GetWidthASCII(6, str);
-
-            Checkbox darkMode;
-
-            Add
-            (
-                darkMode = new Checkbox
-                (
-                    0x00D2,
-                    0x00D3,
-                    str,
-                    6,
-                    0x0288,
-                    false
-                )
-                {
-                    X = _background.Width - width - 2,
-                    Y = DIFF_Y + 7,
-                    IsChecked = ProfileManager.CurrentProfile.JournalDarkMode
-                }
-            );
-
-            Hue = (ushort) (ProfileManager.CurrentProfile.JournalDarkMode ? DARK_MODE_JOURNAL_HUE : 0);
-
-            darkMode.ValueChanged += (sender, e) =>
-            {
-                bool ok = ProfileManager.CurrentProfile.JournalDarkMode = !ProfileManager.CurrentProfile.JournalDarkMode;
-                Hue = (ushort) (ok ? DARK_MODE_JOURNAL_HUE : 0);
-            };
 
             _scrollBar = new ScrollFlag(-25, DIFF_Y + 36, Height - DIFF_Y, true);
 
@@ -200,11 +166,6 @@ namespace ClassicUO.Game.UI.Gumps
 
         public override GumpType GumpType => GumpType.Journal;
 
-        public ushort Hue
-        {
-            get => _background.Hue;
-            set => _background.Hue = value;
-        }
 
         public bool IsMinimized
         {

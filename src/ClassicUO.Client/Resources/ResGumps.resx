@@ -946,9 +946,6 @@ Time left: {1:00}:{2:00}:{3:00}</value>
   <data name="Dump" xml:space="preserve">
     <value>Dump</value>
   </data>
-  <data name="DarkMode" xml:space="preserve">
-    <value>Dark mode</value>
-  </data>
   <data name="All" xml:space="preserve">
     <value>All</value>
   </data>
