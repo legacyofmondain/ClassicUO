@@ -22,6 +22,10 @@ namespace ClassicUO.Assets
         // cannot be a const, due to UOLive implementation
         public static int MAPS_COUNT = 6;
 
+        // Display names of the official facets, in map index order (map 0..5).
+        // Custom maps beyond these have no official name.
+        public static readonly string[] FacetNames = { "Felucca", "Trammel", "Ilshenar", "Malas", "Tokuno", "Ter Mur" };
+
         public MapLoader(UOFileManager fileManager) : base(fileManager)
         {
         }
@@ -74,6 +78,24 @@ namespace ClassicUO.Assets
         public FileReader GetStaticFile(int map)
         {
             return map < _currentStaticsFiles.Length ? _currentStaticsFiles[map] : null;
+        }
+
+        /// <summary>
+        ///     True when the install actually shipped the map files for this index
+        ///     (map{i}.mul / map{i}LegacyMUL.uop). Consumers that only "display"
+        ///     a facet (world map free view, etc.) should gate on this, unlike
+        ///     gameplay paths, which fall back to map 0 and must keep working.
+        /// </summary>
+        public bool HasMapFiles(int index)
+        {
+            if (index < 0 || index >= _filesMap.Length)
+            {
+                return false;
+            }
+
+            var file = _filesMap[index];
+
+            return file != null && file.Length > 0;
         }
 
         protected void Initialize()
@@ -262,41 +284,27 @@ namespace ClassicUO.Assets
                 i = 0;
             }
 
-            if (useXFiles)
-            {
-                if (_currentMapFiles[i] != _filesMapX[i])
-                {
-                    BlockData[i] = null;
-                }
-            }
-            else
-            {
-                if (_currentMapFiles[i] != _filesMap[i])
-                {
-                    BlockData[i] = null;
-                }
-            }
+            // The X files (mapX.mul etc.) may not exist: fall back to the base ones.
+            // Comparing against the *effective* target avoids nulling BlockData - and
+            // rebuilding the whole block table - on every call for installations
+            // without X files (previous behaviour when useXFiles was requested).
+            FileReader mapTarget = useXFiles ? _filesMapX[i] ?? _filesMap[i] : _filesMap[i];
+            FileReader staticsTarget = useXFiles ? _filesStaticsX[i] ?? _filesStatics[i] : _filesStatics[i];
+            FileReader idxStaticsTarget = useXFiles ? _filesIdxStaticsX[i] ?? _filesIdxStatics[i] : _filesIdxStatics[i];
 
-            if (BlockData[i] != null)
+            if (BlockData[i] != null &&
+                _currentMapFiles[i] == mapTarget &&
+                _currentStaticsFiles[i] == staticsTarget &&
+                _currentIdxStaticsFiles[i] == idxStaticsTarget)
             {
                 return;
             }
 
-            _currentMapFiles[i] = _filesMap[i];
-            _currentStaticsFiles[i] = _filesStatics[i];
-            _currentIdxStaticsFiles[i] = _filesIdxStatics[i];
+            BlockData[i] = null;
 
-            if (useXFiles)
-            {
-                if (_filesMapX[i] != null)
-                    _currentMapFiles[i] = _filesMapX[i];
-
-                if (_filesIdxStaticsX[i] != null)
-                    _currentIdxStaticsFiles[i] = _filesIdxStaticsX[i];
-
-                if (_filesStaticsX[i] != null)
-                    _currentStaticsFiles[i] = _filesStaticsX[i];
-            }
+            _currentMapFiles[i] = mapTarget;
+            _currentStaticsFiles[i] = staticsTarget;
+            _currentIdxStaticsFiles[i] = idxStaticsTarget;
 
             if (_currentMapFiles[i] == null)
             {

@@ -123,8 +123,7 @@ namespace ClassicUO.Game.Map
 
             unsafe
             {
-                blockIndex.MapFile.Seek((long)blockIndex.MapAddress, System.IO.SeekOrigin.Begin);
-                return blockIndex.MapFile.Read<MapBlock>().Cells[(my << 3) + mx].Z;
+                return blockIndex.MapFile.ReadAt<MapBlock>((long)blockIndex.MapAddress).Cells[(my << 3) + mx].Z;
             }
         }
 

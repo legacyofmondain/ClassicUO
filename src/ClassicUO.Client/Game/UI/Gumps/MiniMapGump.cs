@@ -1,6 +1,7 @@
-﻿// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 
 using ClassicUO.Assets;
+using System.Buffers;
 using ClassicUO.Game.Data;
 using ClassicUO.Game.GameObjects;
 using ClassicUO.Game.Map;
@@ -289,28 +290,34 @@ namespace ClassicUO.Game.UI.Gumps
                     }
 
                     staticsZ.Fill(d);
-                    indexMap.StaticFile.Seek((long)indexMap.StaticAddress, System.IO.SeekOrigin.Begin);
-                    indexMap.MapFile.Seek((long)indexMap.MapAddress, System.IO.SeekOrigin.Begin);
-                    var cells = indexMap.MapFile.Read<MapBlock>().Cells;
+
+                    MapBlock mapBlock = indexMap.MapFile.ReadAt<MapBlock>((long)indexMap.MapAddress);
 
                     Chunk block = World.Map.GetChunk(blockIndex);
                     int realBlockX = i << 3;
                     int realBlockY = j << 3;
 
-
-                    for (int c = 0; c < indexMap.StaticCount; ++c)
+                    if (indexMap.StaticFile != null && indexMap.StaticCount > 0)
                     {
-                        var stblock = indexMap.StaticFile.Read<StaticsBlock>();
-                        if (stblock.Color > 0 && stblock.Color != 0xFFFF && GameObject.CanBeDrawn(World, stblock.Color))
+                        var staticsBlockBuffer = ArrayPool<StaticsBlock>.Shared.Rent((int)indexMap.StaticCount);
+                        var staticsSpan = staticsBlockBuffer.AsSpan(0, (int)indexMap.StaticCount);
+                        indexMap.StaticFile.ReadAt((long)indexMap.StaticAddress, staticsSpan);
+
+                        foreach (ref var stblock in staticsSpan)
                         {
-                            ref var st = ref staticsZ[stblock.Y * 8 + stblock.X];
-                            if (st.Z < stblock.Z)
+                            if (stblock.Color > 0 && stblock.Color != 0xFFFF && GameObject.CanBeDrawn(World, stblock.Color))
                             {
-                                st.Color = stblock.Hue > 0 ? (ushort)(stblock.Hue + 0x4000) : stblock.Color;
-                                st.Z = stblock.Z;
-                                st.IsLand = stblock.Hue > 0;
+                                ref var st = ref staticsZ[stblock.Y * 8 + stblock.X];
+                                if (st.Z < stblock.Z)
+                                {
+                                    st.Color = stblock.Hue > 0 ? (ushort)(stblock.Hue + 0x4000) : stblock.Color;
+                                    st.Z = stblock.Z;
+                                    st.IsLand = stblock.Hue > 0;
+                                }
                             }
                         }
+
+                        ArrayPool<StaticsBlock>.Shared.Return(staticsBlockBuffer);
                     }
 
                     for (int x = 0; x < 8; x++)
@@ -319,7 +326,7 @@ namespace ClassicUO.Game.UI.Gumps
 
                         for (int y = 0; y < 8; y++)
                         {
-                            ref readonly var cell = ref cells[(y << 3) + x];
+                            ref readonly var cell = ref mapBlock.Cells[(y << 3) + x];
                             int color = cell.TileID;
                             bool isLand = true;
                             int z = cell.Z;

@@ -17,7 +17,6 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
     internal class CreateCharSelectionCityGump : Gump
     {
         private readonly List<CityControl> _cityControls = new List<CityControl>();
-        private readonly string[] _cityNames = { "Felucca", "Trammel", "Ilshenar", "Malas", "Tokuno", "Ter Mur" };
         private readonly Label _facetName;
         private readonly HtmlControl _htmlControl;
         private readonly LoginScene _scene;
@@ -95,7 +94,7 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             {
                 Add(new GumpPic(62, 54, (ushort) (0x15D9 + map), 0));
                 Add(new GumpPic(57, 49, 0x15DF, 0));
-                _facetName.Text = _cityNames[map];
+                _facetName.Text = MapLoader.FacetNames[map];
             }
             else
             {
@@ -204,12 +203,12 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                 return;
             }
 
-            if (index >= _cityNames.Length)
+            if (index >= MapLoader.FacetNames.Length)
             {
-                index = (uint) (_cityNames.Length - 1);
+                index = (uint) (MapLoader.FacetNames.Length - 1);
             }
 
-            _facetName.Text = _cityNames[index];
+            _facetName.Text = MapLoader.FacetNames[index];
         }
 
 

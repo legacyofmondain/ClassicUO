@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -7,7 +7,6 @@ using ClassicUO.Game.Managers;
 using ClassicUO.Assets;
 using ClassicUO.Utility;
 using System;
-using System.Runtime.InteropServices;
 using System.Buffers;
 
 namespace ClassicUO.Game.Map
@@ -76,8 +75,7 @@ namespace ClassicUO.Game.Map
                 return;
             }
 
-            im.MapFile.Seek((long)im.MapAddress, System.IO.SeekOrigin.Begin);
-            var block = im.MapFile.Read<MapBlock>();
+            MapBlock block = im.MapFile.ReadAt<MapBlock>((long)im.MapAddress);
 
             var cells = block.Cells;
             int bx = X << 3;
@@ -108,12 +106,11 @@ namespace ClassicUO.Game.Map
                 }
             }
 
-            if (im.StaticAddress != 0 && im.StaticCount > 0)
+            if (im.StaticFile != null && im.StaticAddress != 0 && im.StaticCount > 0)
             {
                 var staticsBlockBuffer = ArrayPool<StaticsBlock>.Shared.Rent((int)im.StaticCount);
                 var staticsSpan = staticsBlockBuffer.AsSpan(0, (int)im.StaticCount);
-                im.StaticFile.Seek((long)im.StaticAddress, System.IO.SeekOrigin.Begin);
-                im.StaticFile.Read(MemoryMarshal.AsBytes(staticsSpan));
+                im.StaticFile.ReadAt((long)im.StaticAddress, staticsSpan);
 
                 foreach (ref var sb in staticsSpan)
                 {
