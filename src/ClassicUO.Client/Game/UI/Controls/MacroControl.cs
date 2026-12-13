@@ -7,6 +7,7 @@ using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI.Gumps;
 using ClassicUO.Input;
 using ClassicUO.Assets;
+using ClassicUO.Game.Data;
 using ClassicUO.Resources;
 using SDL3;
 using ClassicUO.Renderer.Gumps;
@@ -17,6 +18,9 @@ namespace ClassicUO.Game.UI.Controls
     {
         private static readonly string[] _allHotkeysNames = Enum.GetNames(typeof(MacroType));
         private static readonly string[] _allSubHotkeysNames = Enum.GetNames(typeof(MacroSubType));
+        private readonly MacroType[] _visibleActions;
+        private MacroSubType[] _visibleSubTypes;
+        private string[] _visibleSubTypeNames;
         private readonly DataBox _databox;
         private readonly HotkeyBox _hotkeyBox;
         private readonly Gumps.Gump _gump;
@@ -129,12 +133,36 @@ namespace ClassicUO.Game.UI.Controls
 
             Macro = _gump.World.Macros.FindMacro(name) ?? Macro.CreateEmptyMacro(name);
 
+            // hide actions / sub-types the client expansion does not have
+            // (placeholders, Stygian Abyss and later entries); combobox indexes
+            // must keep mapping to the real enum values, so keep parallel arrays
+            LockedFeatureFlags locks = _gump.World.ClientLockedFeatures.Flags;
+
+            _visibleActions = Enum.GetValues(typeof(MacroType))
+                .Cast<MacroType>()
+                .Where(a => Macro.IsMacroTypeVisible(a, locks))
+                .ToArray();
+
+            _visibleSubTypes = Enum.GetValues(typeof(MacroSubType))
+                .Cast<MacroSubType>()
+                .Where(t => Macro.IsMacroSubTypeVisible(t, locks))
+                .ToArray();
+
+            // sub-type values are declaration-contiguous in the used range
+            _visibleSubTypeNames = _visibleSubTypes.Select(t => _allSubHotkeysNames[(int) t]).ToArray();
+
             SetupKeyByDefault();
             SetupMacroUI();
         }
 
 
         public Macro Macro { get; }
+
+        private string[] _visibleActionNames()
+        {
+            // values are declaration-contiguous in the used range
+            return _visibleActions.Select(a => _allHotkeysNames[(int) a]).ToArray();
+        }
 
         private void AddEmptyMacro()
         {
@@ -161,7 +189,7 @@ namespace ClassicUO.Game.UI.Controls
 
             Macro.PushToBack(obj);
 
-            _databox.Add(new MacroEntry(this, obj, _allHotkeysNames));
+            _databox.Add(new MacroEntry(this, obj, _visibleActions, _visibleActionNames()));
             _databox.WantUpdateSize = true;
             _databox.ReArrangeChildren();
         }
@@ -204,7 +232,7 @@ namespace ClassicUO.Game.UI.Controls
 
             while (obj != null)
             {
-                _databox.Add(new MacroEntry(this, obj, _allHotkeysNames));
+                _databox.Add(new MacroEntry(this, obj, _visibleActions, _visibleActionNames()));
 
                 if (obj.Next != null && obj.Code == MacroType.None)
                 {
@@ -366,11 +394,23 @@ namespace ClassicUO.Game.UI.Controls
         {
             private readonly MacroControl _control;
             private readonly string[] _items;
+            private readonly MacroType[] _values;
 
-            public MacroEntry(MacroControl control, MacroObject obj, string[] items)
+            public MacroEntry(MacroControl control, MacroObject obj, MacroType[] values, string[] items)
             {
                 _control = control;
+                _values = values;
                 _items = items;
+
+                // a saved macro may reference an action hidden for this
+                // expansion: fall back to None
+                int selectedIndex = Array.IndexOf(_values, (MacroType) obj.Code);
+
+                if (selectedIndex < 0)
+                {
+                    selectedIndex = 0;
+                    obj.Code = MacroType.None;
+                }
 
                 Combobox mainBox = new Combobox
                 (
@@ -378,7 +418,7 @@ namespace ClassicUO.Game.UI.Controls
                     0,
                     200,
                     _items,
-                    (int) obj.Code
+                    selectedIndex
                 )
                 {
                     Tag = obj
@@ -411,11 +451,20 @@ namespace ClassicUO.Game.UI.Controls
                         int offset = 0;
                         Macro.GetBoundByCode(obj.Code, ref count, ref offset);
 
-                        string[] names = new string[count];
+                        // filter the sub-type range to what the expansion has,
+                        // pairing each visible name with its real enum value
+                        MacroSubType[] subValues = _control._visibleSubTypes
+                            .Where(t => (int) t >= offset && (int) t < offset + count)
+                            .ToArray();
 
-                        for (int i = 0; i < count; i++)
+                        string[] names = subValues.Select(t => _allSubHotkeysNames[(int) t]).ToArray();
+
+                        int subSelectedIndex = Array.IndexOf(subValues, (MacroSubType) obj.SubCode);
+
+                        if (subSelectedIndex < 0)
                         {
-                            names[i] = _allSubHotkeysNames[i + offset];
+                            subSelectedIndex = 0;
+                            obj.SubCode = subValues.Length > 0 ? subValues[0] : MacroSubType.MSC_NONE;
                         }
 
                         Combobox sub = new Combobox
@@ -424,15 +473,13 @@ namespace ClassicUO.Game.UI.Controls
                             Height,
                             180,
                             names,
-                            (int) obj.SubCode - offset,
+                            subSelectedIndex,
                             300
                         );
 
                         sub.OnOptionSelected += (senderr, ee) =>
                         {
-                            Macro.GetBoundByCode(obj.Code, ref count, ref offset);
-                            MacroSubType subType = (MacroSubType) (offset + ee);
-                            obj.SubCode = subType;
+                            obj.SubCode = subValues[ee];
                         };
 
                         Add(sub);
@@ -510,7 +557,7 @@ namespace ClassicUO.Game.UI.Controls
                 }
                 else
                 {
-                    MacroObject newMacroObj = Macro.Create((MacroType) e);
+                    MacroObject newMacroObj = Macro.Create(_values[e]);
 
                     _control.Macro.Insert(currentMacroObj, newMacroObj);
                     _control.Macro.Remove(currentMacroObj);

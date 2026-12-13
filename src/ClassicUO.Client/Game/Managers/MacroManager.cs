@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+﻿// SPDX-License-Identifier: BSD-2-Clause
 
 using System;
 using System.Collections.Generic;
@@ -2103,6 +2103,46 @@ namespace ClassicUO.Game.Managers
             macro.PushToBack(item);
 
             return macro;
+        }
+
+        /// <summary>
+        ///     True when the macro action exists for the given expansion: the
+        ///     client's action list contains placeholders and Stygian Abyss or
+        ///     later entries that pre-SA clients must not offer.
+        /// </summary>
+        public static bool IsMacroTypeVisible(MacroType code, LockedFeatureFlags locks)
+        {
+            switch (code)
+            {
+                case MacroType.INVALID:
+                    return false;
+
+                case MacroType.ToggleGargoyleFly:
+                    return (locks & LockedFeatureFlags.SA) != 0;
+
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>
+        ///     True when the macro sub-type (open/close targets, skills, spells,
+        ///     ...) exists for the given expansion.
+        /// </summary>
+        public static bool IsMacroSubTypeVisible(MacroSubType code, LockedFeatureFlags locks)
+        {
+            switch (code)
+            {
+                case MacroSubType.MysticismSpellbook:
+                case MacroSubType.RacialAbilitiesBook:
+                case MacroSubType.BardSpellbook:
+                case MacroSubType.Imbuing:
+                    return (locks & LockedFeatureFlags.SA) != 0;
+            }
+
+            // Mysticism + Mastery spells NetherBolt..Despair (Stygian Abyss and
+            // later); everything before NetherBolt exists in Mondain's Legacy
+            return !(code >= MacroSubType.NetherBolt && code <= MacroSubType.Despair);
         }
 
         public static void GetBoundByCode(MacroType code, ref int count, ref int offset)
