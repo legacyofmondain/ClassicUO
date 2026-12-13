@@ -1182,35 +1182,67 @@ namespace ClassicUO.Game.UI.Gumps
                 float layerDepth = layerDepthRef;
                 var gumpInfo = Client.Game.UO.Gumps.GetGump(_graphic);
                 var hueVector = ShaderHueTranslator.GetHueVector(0);
+                Rectangle src = new Rectangle(
+                    gumpInfo.UV.X + _rect.X,
+                    gumpInfo.UV.Y + _rect.Y,
+                    _rect.Width,
+                    _rect.Height
+                );
 
                 renderLists.AddGumpWithAtlas(batcher =>
                 {
                     if (_tiled)
                     {
-                        batcher.DrawTiled(
-                            gumpInfo.Texture,
-                            new Rectangle(x, y, Width, Height),
-                            new Rectangle(
-                                gumpInfo.UV.X + _rect.X,
-                                gumpInfo.UV.Y + _rect.Y,
-                                _rect.Width,
-                                _rect.Height
-                            ),
-                            hueVector,
-                            layerDepth
-                        );
+                        // Repeat the middle slice as whole tiles at exact pixel
+                        // offsets (drawing a cropped integral sub-rect for the
+                        // tail: never a truncated sample of the atlas), then
+                        // crossfade a small band at each junction so the
+                        // repetitions blend smoothly instead of leaving a hard
+                        // seam line.
+                        int tileH = _rect.Height;
+                        int tiles = (Height + tileH - 1) / tileH;
+                        const int BLEND = 8;
+
+                        for (int i = 0; i < tiles; i++)
+                        {
+                            int drawH = Math.Min(tileH, Height - i * tileH);
+
+                            batcher.Draw(
+                                gumpInfo.Texture,
+                                new Rectangle(x, y + i * tileH, Width, drawH),
+                                new Rectangle(src.X, src.Y, src.Width, drawH),
+                                hueVector,
+                                layerDepth
+                            );
+                        }
+
+                        for (int i = 1; i < tiles; i++)
+                        {
+                            int seamY = y + i * tileH;
+
+                            for (int r = 0; r < BLEND; r++)
+                            {
+                                // first rows of this tile, fading in over the
+                                // already-drawn bottom rows of the previous one
+                                Vector3 fadingHue = hueVector;
+                                fadingHue.Z *= (r + 1) / (float) BLEND;
+
+                                batcher.Draw(
+                                    gumpInfo.Texture,
+                                    new Rectangle(x, seamY - BLEND + r, Width, 1),
+                                    new Rectangle(src.X, src.Y + r, src.Width, 1),
+                                    fadingHue,
+                                    layerDepth
+                                );
+                            }
+                        }
                     }
                     else
                     {
                         batcher.Draw(
                             gumpInfo.Texture,
                             new Rectangle(x, y, Width, Height),
-                            new Rectangle(
-                                gumpInfo.UV.X + _rect.X,
-                                gumpInfo.UV.Y + _rect.Y,
-                                _rect.Width,
-                                _rect.Height
-                            ),
+                            src,
                             hueVector,
                             layerDepth
                         );
