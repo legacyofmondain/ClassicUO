@@ -45,21 +45,7 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             _scene = scene;
             _selectedProfession = profession;
 
-            CityInfo city;
-
-            if (Client.Game.UO.Version >= ClientVersion.CV_70130)
-            {
-                city = scene.GetCity(0);
-            }
-            else
-            {
-                city = scene.GetCity(3);
-
-                if (city == null)
-                {
-                    city = scene.GetCity(0);
-                }
-            }
+            CityInfo city = scene.GetDefaultCity();
 
             if (city == null)
             {
@@ -236,7 +222,6 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                     }
 
                     charCreationGump.CreateCharacter(_selectedProfession);
-                    charCreationGump.IsVisible = false;
 
                     return;
             }

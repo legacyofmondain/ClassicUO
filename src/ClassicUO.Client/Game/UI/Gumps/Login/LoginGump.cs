@@ -78,17 +78,6 @@ namespace ClassicUO.Game.UI.Gumps.Login
                     Add(new GumpPic(286, 45, 0x058A, 0));
                 }
 
-                // Credits
-                Add
-                (
-                    new Button((int)Buttons.Credits, 0x1583, 0x1585, 0x1584)
-                    {
-                        X = 60,
-                        Y = 385,
-                        ButtonAction = ButtonAction.Activate
-                    }
-                );
-
                 Add
                 (
                     new Label(ResGumps.LoginToUO, false, HUE, font: 2)
@@ -134,7 +123,7 @@ namespace ClassicUO.Game.UI.Gumps.Login
 
                 Add
                 (
-                    new Label($"UO Version {Settings.GlobalSettings.ClientVersion}.", false, 0x034E, font: 9)
+                    new Label($"UO Version {Settings.GlobalSettings.ClientVersion}", false, 0x034E, font: 9)
                     {
                         X = 286,
                         Y = 453
@@ -205,18 +194,7 @@ namespace ClassicUO.Game.UI.Gumps.Login
                         ButtonAction = ButtonAction.Activate
                     }
                 );
-
-                //// Credit Button
-                Add
-                (
-                    new Button((int)Buttons.Credits, 0x05D0, 0x05CF, 0x5CE)
-                    {
-                        X = 530,
-                        Y = 125,
-                        ButtonAction = ButtonAction.Activate
-                    }
-                );
-
+                
                 // Arrow Button
                 Add
                 (
@@ -361,70 +339,6 @@ namespace ClassicUO.Game.UI.Gumps.Login
             _checkboxSaveAccount.IsChecked = Settings.GlobalSettings.SaveAccount;
             _checkboxAutologin.IsChecked = Settings.GlobalSettings.AutoLogin;
 
-
-            int htmlX = 130;
-            int htmlY = 442;
-
-
-            Add
-            (
-                new HtmlControl
-                (
-                    htmlX,
-                    htmlY,
-                    150,
-                    15,
-                    false,
-                    false,
-                    false,
-                    "<body link=\"#FF00FF00\" vlink=\"#FF00FF00\" ><a href=\"https://www.classicuo.eu/support.php\">Support ClassicUO!",
-                    0x32,
-                    true,
-                    isunicode: true,
-                    style: FontStyle.BlackBorder
-                )
-            );
-
-
-            Add
-            (
-                new HtmlControl
-                (
-                    505,
-                    htmlY,
-                    100,
-                    15,
-                    false,
-                    false,
-                    false,
-                    "<body link=\"#FF00FF00\" vlink=\"#FF00FF00\" ><a href=\"https://www.classicuo.eu\">Website",
-                    0x32,
-                    true,
-                    isunicode: true,
-                    style: FontStyle.BlackBorder
-                )
-            );
-
-            Add
-            (
-                new HtmlControl
-                (
-                    505,
-                    htmlY + 19,
-                    100,
-                    15,
-                    false,
-                    false,
-                    false,
-                    "<body link=\"#FF00FF00\" vlink=\"#FF00FF00\" ><a href=\"https://discord.gg/VdyCpjQ\">Join Discord",
-                    0x32,
-                    true,
-                    isunicode: true,
-                    style: FontStyle.BlackBorder
-                )
-            );
-
-
             Checkbox loginmusic_checkbox = new Checkbox
             (
                 0x00D2,
@@ -559,11 +473,6 @@ namespace ClassicUO.Game.UI.Gumps.Login
 
                 case Buttons.Quit:
                     Client.Game.Exit();
-
-                    break;
-
-                case Buttons.Credits:
-                    UIManager.Add(new CreditsGump(World));
 
                     break;
             }
@@ -733,8 +642,7 @@ namespace ClassicUO.Game.UI.Gumps.Login
         private enum Buttons
         {
             NextArrow,
-            Quit,
-            Credits
+            Quit
         }
     }
 }

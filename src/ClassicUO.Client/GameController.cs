@@ -146,7 +146,13 @@ namespace ClassicUO
 
             SetScene(new LoginScene(UO.World));
 #endif
-            SetWindowPositionBySettings();
+
+            // a borderless (fullscreen) window spans the display and was already
+            // positioned by the scene: a saved window position must not recenter it
+            if (!IsWindowBorderless())
+            {
+                SetWindowPositionBySettings();
+            }
         }
 
         protected override void UnloadContent()
@@ -237,7 +243,7 @@ namespace ClassicUO
             _intervalFixedUpdate[1] = 217; // 5 FPS
         }
 
-        private void SetWindowPosition(int x, int y)
+        public void SetWindowPosition(int x, int y)
         {
             SDL_SetWindowPosition(Window.Handle, x, y);
         }
@@ -257,6 +263,11 @@ namespace ClassicUO
             GraphicManager.PreferredBackBufferWidth = width;
             GraphicManager.PreferredBackBufferHeight = height;
             GraphicManager.ApplyChanges();
+        }
+
+        public bool IsWindowBorderless()
+        {
+            return ((SDL_WindowFlags) SDL_GetWindowFlags(Window.Handle) & SDL_WindowFlags.SDL_WINDOW_BORDERLESS) != 0;
         }
 
         public void SetWindowBorderless(bool borderless)
@@ -467,7 +478,8 @@ namespace ClassicUO
                 GraphicsDevice,
                 new Rectangle(0, 0, GraphicManager.PreferredBackBufferWidth, GraphicManager.PreferredBackBufferHeight),
                 Scene.Camera.Bounds,
-                DpiScale
+                DpiScale,
+                Scene.UiStretchLogicalSize
             );
 
             Profiler.EndFrame();
@@ -547,6 +559,17 @@ namespace ClassicUO
         {
             get => SDL_GetWindowDisplayScale(Window.Handle) * ScreenScale;
         }
+
+        /// <summary>
+        ///     Where the UI render target is presented in the back-buffer (physical
+        ///     pixels) - see <see cref="RenderTargets" /> / <see cref="Scene.UiStretchLogicalSize" />.
+        /// </summary>
+        public Rectangle UiDestinationOnScreen => _renderTargets.UiDestinationOnScreen;
+
+        /// <summary>
+        ///     The UI logical size: gump coordinates and mouse positions live here.
+        /// </summary>
+        public Rectangle UiLogicalRectangle => _renderTargets.UiLogicalRectangle;
 
         public int ScaleWithDpi(int value, float previousDpi = 1)
         {

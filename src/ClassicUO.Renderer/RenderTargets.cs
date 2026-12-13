@@ -26,18 +26,66 @@ namespace ClassicUO.Renderer
         public RenderTarget2D LightRenderTarget { get => _lightRenderTarget; }
         public RenderTarget2D WorldRenderTarget { get => _worldRenderTarget; }
 
+        /// <summary>
+        ///     Where the UI render target is presented in the back-buffer (physical
+        ///     pixels). The whole window, except when a scene provides a smaller
+        ///     logical UI size, in which case the UI RT is stretched over the window.
+        /// </summary>
+        public Rectangle UiDestinationOnScreen { get; private set; }
+
+        /// <summary>
+        ///     The UI logical size (the UI render target size): gump coordinates
+        ///     and mouse positions live in this space.
+        /// </summary>
+        public Rectangle UiLogicalRectangle => _gameWindowAfterDPI;
+
         public void SetLightsConfiguration(Func<BlendState> lightsBlendState, Func<Vector3> lightsHue)
         {
             _lightsBlendState = lightsBlendState;
             _lightsHue = lightsHue;
         }
 
-        public void EnsureSizes(GraphicsDevice graphicsDevice, Rectangle gameWindowOnScreen, Rectangle gameWorldSceneAfterDPI, float dpiScale)
+        public void EnsureSizes(GraphicsDevice graphicsDevice, Rectangle gameWindowOnScreen, Rectangle gameWorldSceneAfterDPI, float dpiScale, Point? uiLogicalSize = null)
         {
             _gameWindowOnScreen = gameWindowOnScreen;
-            _gameWindowAfterDPI = ScaleRectangle(gameWindowOnScreen, dpiScale);
             _gameWorldSceneOnScreen = ScaleRectangle(gameWorldSceneAfterDPI, 1/dpiScale);
             _gameWorldSceneAfterDPI = gameWorldSceneAfterDPI;
+
+            if (uiLogicalSize.HasValue
+                && uiLogicalSize.Value.X > 0
+                && uiLogicalSize.Value.Y > 0
+                && (uiLogicalSize.Value.X != gameWindowOnScreen.Width
+                    || uiLogicalSize.Value.Y != gameWindowOnScreen.Height))
+            {
+                // The scene authors its UI at a smaller logical size (e.g. the
+                // 640x480 login screen) but the window is bigger (fullscreen):
+                // keep the render target at the logical size and present it in a
+                // centered, aspect-preserving rectangle of the window, the
+                // remainder being covered by the tiled background. Mouse
+                // coordinates are remapped accordingly in Input.Mouse.Update.
+                _gameWindowAfterDPI = ScaleRectangle(new Rectangle(0, 0, uiLogicalSize.Value.X, uiLogicalSize.Value.Y), dpiScale);
+
+                float scaleX = (float) gameWindowOnScreen.Width / uiLogicalSize.Value.X;
+                float scaleY = (float) gameWindowOnScreen.Height / uiLogicalSize.Value.Y;
+                float scale = Math.Min(scaleX, scaleY);
+
+                int destW = (int) (uiLogicalSize.Value.X * scale);
+                int destH = (int) (uiLogicalSize.Value.Y * scale);
+
+                UiDestinationOnScreen = new Rectangle
+                (
+                    (gameWindowOnScreen.Width - destW) / 2,
+                    (gameWindowOnScreen.Height - destH) / 2,
+                    destW,
+                    destH
+                );
+            }
+            else
+            {
+                _gameWindowAfterDPI = ScaleRectangle(gameWindowOnScreen, dpiScale);
+
+                UiDestinationOnScreen = gameWindowOnScreen;
+            }
 
             EnsureSize(graphicsDevice, ref _uiRenderTarget, _gameWindowAfterDPI.Width, _gameWindowAfterDPI.Height);
             EnsureSize(graphicsDevice, ref _lightRenderTarget, _gameWorldSceneAfterDPI.Width, _gameWorldSceneAfterDPI.Height);
@@ -134,10 +182,12 @@ namespace ClassicUO.Renderer
 
             batcher.SetBlendState(null);
 
-            // Draw UI at original window size (render target is DPI-scaled but destination is not)
+            // Draw UI. When a scene provides a smaller logical UI size (login screen
+            // fullscreen), the render target is drawn into the centered,
+            // aspect-preserving destination rect; the bars show the tiled background.
             batcher.Draw(
                 UiRenderTarget,
-                _gameWindowOnScreen,
+                UiDestinationOnScreen,
                 fullAlphaNoColor,
                 0f
             );

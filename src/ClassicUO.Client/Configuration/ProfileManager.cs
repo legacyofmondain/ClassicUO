@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using ClassicUO.Game.Managers;
 using ClassicUO.Utility;
 using Microsoft.Xna.Framework;
 
@@ -38,10 +39,9 @@ namespace ClassicUO.Configuration
         {
             GlobalProfile = ConfigurationResolver.Load<GlobalProfile>(Path.Combine(RootPath, "globalprofile.json"), ProfileJsonContext.DefaultToUse.GlobalProfile) ?? new GlobalProfile();
 
-            string path = FileSystemHelper.CreateFolderIfNotExists(RootPath, username, servername, charactername);
-            string fileToLoad = Path.Combine(path, "profile.json");
+            string fileToLoad = GetProfileFilePath(username, servername, charactername);
 
-            ProfilePath = path;
+            ProfilePath = FileSystemHelper.CreateFolderIfNotExists(GetProfilePath(username, servername, charactername));
             CurrentProfile = ConfigurationResolver.Load<Profile>(fileToLoad, ProfileJsonContext.DefaultToUse.Profile) ?? NewFromDefault();
 
             CurrentProfile.Username = username;
@@ -98,6 +98,51 @@ namespace ClassicUO.Configuration
         {
             GlobalProfile = null;
             CurrentProfile = null;
+        }
+
+        /// <summary>
+        ///     Reads the WindowBorderless preference from the last used profile file
+        ///     without loading it as the current profile: the login scene needs the
+        ///     window preference before any profile is loaded (profiles load only
+        ///     when entering the world).
+        /// </summary>
+        public static bool TryGetLastProfileWindowBorderless()
+        {
+            string username = Settings.GlobalSettings.Username;
+            string servername = Settings.GlobalSettings.LastServerName;
+
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(servername))
+            {
+                return false;
+            }
+
+            string charactername = LastCharacterManager.GetLastCharacter(username, servername);
+
+            if (string.IsNullOrWhiteSpace(charactername))
+            {
+                return false;
+            }
+
+            string file = GetProfileFilePath(username, servername, charactername);
+
+            if (!File.Exists(file))
+            {
+                return false;
+            }
+
+            Profile profile = ConfigurationResolver.Load<Profile>(file, ProfileJsonContext.DefaultToUse.Profile);
+
+            return profile?.WindowBorderless ?? false;
+        }
+
+        private static string GetProfileFilePath(string username, string servername, string charactername)
+        {
+            return Path.Combine(GetProfilePath(username, servername, charactername), "profile.json");
+        }
+
+        private static string GetProfilePath(string username, string servername, string charactername)
+        {
+            return Path.Combine(RootPath, username, servername, charactername);
         }
 
         internal static void Save(Profile profile, string path, string filename = "profile.json")

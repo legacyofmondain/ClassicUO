@@ -301,7 +301,7 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                         _character.Intelligence = (ushort) _attributeSliders[1].Value;
                         _character.Dexterity = (ushort) _attributeSliders[2].Value;
 
-                        charCreationGump.SetAttributes(true);
+                        charCreationGump.SetAttributes();
                     }
 
                     break;
@@ -312,20 +312,15 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
 
         private bool ValidateValues()
         {
-            if (_skillsCombobox.All(s => s.SelectedIndex >= 0))
-            {
-                int duplicated = _skillsCombobox.GroupBy(o => o.SelectedIndex).Count(o => o.Count() > 1);
+            bool allSelected = _skillsCombobox.All(s => s.SelectedIndex >= 0);
+            bool hasDuplicates = allSelected && _skillsCombobox.GroupBy(o => o.SelectedIndex).Count(o => o.Count() > 1) > 0;
 
-                if (duplicated > 0)
-                {
-                    UIManager.GetGump<CharCreationGump>()?.ShowMessage(Client.Game.UO.FileManager.Clilocs.GetString(1080032));
-
-                    return false;
-                }
-            }
-            else
+            if (!allSelected || hasDuplicates)
             {
-                UIManager.GetGump<CharCreationGump>()?.ShowMessage(Client.Game.UO.Version <= ClientVersion.CV_5090 ? ResGumps.YouMustHaveThreeUniqueSkillsChosen : Client.Game.UO.FileManager.Clilocs.GetString(1080032));
+                // the cliloc for this message (1080032) is missing from old client
+                // cliloc files and contains unsubstituted placeholders everywhere
+                // else: use the plain resource message instead
+                UIManager.GetGump<CharCreationGump>()?.ShowMessage(ResGumps.YouMustHaveThreeUniqueSkillsChosen);
 
                 return false;
             }

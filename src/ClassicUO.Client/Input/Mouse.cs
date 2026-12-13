@@ -127,10 +127,36 @@ namespace ClassicUO.Input
                 Position.Y = (int)y;
             }
 
-            // Scale the mouse coordinates for the faux-backbuffer and DPI settings
-            Position.X = (int) ((double) Position.X * (Client.Game.GraphicManager.PreferredBackBufferWidth / Client.Game.Window.ClientBounds.Width) / Client.Game.DpiScale);
+            // DpiScale is a native call: hoist it, Update runs on every mouse event
+            float dpi = Client.Game.DpiScale;
 
-            Position.Y = (int) ((double) Position.Y * (Client.Game.GraphicManager.PreferredBackBufferHeight / Client.Game.Window.ClientBounds.Height) / Client.Game.DpiScale);
+            // Scale the mouse coordinates for the faux-backbuffer and DPI settings
+            Position.X = (int) ((double) Position.X * (Client.Game.GraphicManager.PreferredBackBufferWidth / Client.Game.Window.ClientBounds.Width) / dpi);
+
+            Position.Y = (int) ((double) Position.Y * (Client.Game.GraphicManager.PreferredBackBufferHeight / Client.Game.Window.ClientBounds.Height) / dpi);
+
+            // When a scene stretches its UI over a bigger window (e.g. the 640x480
+            // login screen in fullscreen), the UI render target only covers part of
+            // the back-buffer. Remap the mouse coordinates from window space into
+            // the UI logical space so gumps remain clickable.
+            //   - UiDestinationOnScreen is in back-buffer physical pixels.
+            //   - UiLogicalRectangle is the UI render target size (the space gumps
+            //     and Mouse.Position live in).
+            Rectangle uiDest = Client.Game.UiDestinationOnScreen;
+            Rectangle uiLogical = Client.Game.UiLogicalRectangle;
+
+            int destX = (int)(uiDest.X / dpi);
+            int destY = (int)(uiDest.Y / dpi);
+            int destW = (int)(uiDest.Width / dpi);
+            int destH = (int)(uiDest.Height / dpi);
+
+            if (destW > 0 && destH > 0
+                && uiLogical.Width > 0 && uiLogical.Height > 0
+                && (destW != uiLogical.Width || destH != uiLogical.Height || destX != 0 || destY != 0))
+            {
+                Position.X = (int)((double)(Position.X - destX) * uiLogical.Width / destW);
+                Position.Y = (int)((double)(Position.Y - destY) * uiLogical.Height / destH);
+            }
 
             IsDragging = LButtonPressed || RButtonPressed || MButtonPressed;
         }

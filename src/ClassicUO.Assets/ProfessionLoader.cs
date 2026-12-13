@@ -32,7 +32,16 @@ namespace ClassicUO.Assets
 
 
         public string Name { get; set; }
+
+        public const string AdvancedTrueName = "advanced";
+
         public string TrueName { get; set; }
+
+        /// <summary>
+        ///     True for the built-in "advanced" profession, the only entry without
+        ///     a fixed skill template (its DescriptionIndex is -1).
+        /// </summary>
+        public bool IsAdvanced => string.Equals(TrueName, AdvancedTrueName, System.StringComparison.OrdinalIgnoreCase);
         public int Localization { get; set; }
         public int Description { get; set; }
         public int DescriptionIndex { get; set; }
@@ -102,7 +111,7 @@ namespace ClassicUO.Assets
                 TopLevel = true,
                 Type = PROF_TYPE.PROFESSION,
                 DescriptionIndex = -1,
-                TrueName = "advanced"
+                TrueName = ProfessionInfo.AdvancedTrueName
             }] = null;
 
             foreach (KeyValuePair<ProfessionInfo, List<ProfessionInfo>> kvp in Professions)

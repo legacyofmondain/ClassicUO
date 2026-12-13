@@ -17,6 +17,13 @@ namespace ClassicUO.Game.UI.Controls
         private readonly int _cellWidth;
         private readonly int _columns;
         private readonly ushort[] _customPallete;
+        /// <summary>
+        ///     Full-color hue step between neighboring swatches in the grid: the
+        ///     hue table advances one color family per step, each family holding
+        ///     5 shades (hue % step).
+        /// </summary>
+        public const int HueStep = 5;
+
         private int _graduation, _selectedIndex;
         private ushort[] _hues;
         private bool _needToFileeBoxes = true;
@@ -238,7 +245,7 @@ namespace ClassicUO.Game.UI.Controls
 
                     _hues[y * _columns + x] = hue;
 
-                    startColor += 5;
+                    startColor += HueStep;
                 }
             }
         }

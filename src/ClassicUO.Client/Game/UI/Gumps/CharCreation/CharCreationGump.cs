@@ -37,9 +37,33 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             SetStep(CharCreationStep.ChooseProfession);
         }
 
-        public void SetAttributes(bool force = false)
+        /// <summary>
+        ///     Only the advanced profession goes through the given step (skill
+        ///     selection, then city selection); every template defines stats and
+        ///     skills already, so the character is created right away in the
+        ///     default city.
+        /// </summary>
+        private void ContinueOrCreate(CharCreationStep advancedStep)
         {
-            SetStep(_selectedProfession.DescriptionIndex >= 0 || force ? CharCreationStep.ChooseCity : CharCreationStep.ChooseTrade);
+            if (_selectedProfession != null && _selectedProfession.IsAdvanced)
+            {
+                SetStep(advancedStep);
+            }
+            else
+            {
+                SetCity(GetDefaultCityIndex());
+                CreateCharacter((byte) _selectedProfession.DescriptionIndex);
+            }
+        }
+
+        private int GetDefaultCityIndex()
+        {
+            return _loginScene.GetDefaultCity()?.Index ?? 0;
+        }
+
+        public void SetAttributes()
+        {
+            ContinueOrCreate(CharCreationStep.ChooseCity);
         }
 
         public void SetCity(int cityIndex)
@@ -102,14 +126,16 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             _character.Intelligence = (ushort) _selectedProfession.StatsVal[1];
             _character.Dexterity = (ushort) _selectedProfession.StatsVal[2];
 
-            SetAttributes();
-
-            SetStep(_selectedProfession.DescriptionIndex > 0 ? CharCreationStep.ChooseCity : CharCreationStep.ChooseTrade);
+            // templates already define stats and skills: create the character
+            // right away in the default city. Only the advanced profession goes
+            // through skill selection (and afterwards city selection).
+            ContinueOrCreate(CharCreationStep.ChooseTrade);
         }
 
         public void CreateCharacter(byte profession)
         {
             _loginScene.CreateCharacter(_character, _cityIndex, profession);
+            IsVisible = false;
         }
 
         public void StepBack(int steps = 1)

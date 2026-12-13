@@ -2,6 +2,7 @@
 
 using ClassicUO.Input;
 using ClassicUO.Renderer;
+using Microsoft.Xna.Framework;
 using SDL3;
 using System;
 
@@ -13,6 +14,16 @@ namespace ClassicUO.Game.Scenes
         public bool IsLoaded { get; private set; }
         public int RenderedObjectsCount { get; protected set; }
         public Camera Camera { get; } = new Camera(0.5f, 2.5f, 0.1f);
+
+
+        /// <summary>
+        ///     Optional logical size (e.g. 640x480) at which this scene authors its UI.
+        ///     When set and the window differs from it, the UI render target keeps this
+        ///     logical size and is stretched over the whole window (see
+        ///     <see cref="RenderTargets" />). Null or equal to the window size = no
+        ///     stretching.
+        /// </summary>
+        public virtual Point? UiStretchLogicalSize => null;
 
 
 

@@ -4144,7 +4144,10 @@ namespace ClassicUO.Game.UI.Gumps
 
             if (_currentProfile.WindowBorderless != _windowBorderless.IsChecked)
             {
+                // saved eagerly so a client that never reaches the world save
+                // still persists the window preference the login screen reads
                 _currentProfile.WindowBorderless = _windowBorderless.IsChecked;
+                ProfileManager.Save(_currentProfile, ProfileManager.ProfilePath);
                 Client.Game.SetWindowBorderless(_windowBorderless.IsChecked);
             }
 

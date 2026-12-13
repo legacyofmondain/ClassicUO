@@ -63,6 +63,15 @@ namespace ClassicUO.Game.Scenes
         public (int min, int max) LoginDelay { get; private set; }
 
 
+        /// <summary>
+        ///     The login UI is authored at 640x480: when the window is bigger
+        ///     (fullscreen), RenderTargets letterboxes it over the whole window.
+        /// </summary>
+        public override Point? UiStretchLogicalSize => _stretchLoginUi ? _loginContentSize : (Point?) null;
+
+        private bool _stretchLoginUi;
+        private Point _loginContentSize;
+
         public override void Load()
         {
             base.Load();
@@ -70,6 +79,32 @@ namespace ClassicUO.Game.Scenes
             Client.Game.Window.AllowUserResizing = false;
 
             _autoLogin = Settings.GlobalSettings.AutoLogin;
+
+            _loginContentSize = new Point(Client.Game.ScaleWithDpi(640), Client.Game.ScaleWithDpi(480));
+
+            bool borderlessPref = ProfileManager.TryGetLastProfileWindowBorderless();
+
+            if (Client.Game.IsWindowMaximized())
+            {
+                Client.Game.RestoreWindow();
+            }
+
+            SDL.SDL_SetWindowMinimumSize(Client.Game.Window.Handle, _loginContentSize.X, _loginContentSize.Y);
+
+            if (borderlessPref)
+            {
+                // The user plays fullscreen (borderless): the login window spans the
+                // whole screen and the 640x480 UI is letterboxed over it. Otherwise
+                // keep the classic small window: content == window, no scaling.
+                _stretchLoginUi = true;
+
+                Client.Game.SetWindowBorderless(true);
+                Client.Game.SetWindowPosition(0, 0); // top-left corner of the screen
+            }
+            else
+            {
+                Client.Game.SetWindowSize(_loginContentSize.X, _loginContentSize.Y);
+            }
 
             UIManager.Add(new LoginBackground(_world));
             UIManager.Add(_currentGump = new LoginGump(_world, this));
@@ -85,16 +120,18 @@ namespace ClassicUO.Game.Scenes
                     Connect(Settings.GlobalSettings.Username, Crypter.Decrypt(Settings.GlobalSettings.Password));
                 }
             }
+        }
 
-            if (Client.Game.IsWindowMaximized())
-            {
-                Client.Game.RestoreWindow();
-            }
+        /// <summary>
+        ///     The same city the city-selection screen starts with.
+        /// </summary>
+        public CityInfo GetDefaultCity()
+        {
+            CityInfo city = Client.Game.UO.Version >= ClientVersion.CV_70130
+                ? GetCity(0)
+                : GetCity(3) ?? GetCity(0);
 
-            int width = Client.Game.ScaleWithDpi(640);
-            int height = Client.Game.ScaleWithDpi(480);
-            SDL.SDL_SetWindowMinimumSize(Client.Game.Window.Handle, width, height);
-            Client.Game.SetWindowSize(width, height);
+            return city;
         }
 
 

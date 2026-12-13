@@ -394,7 +394,6 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             RaceType race = _characterInfo.Race;
 
             CurrentOption[Layer.Beard] = 0;
-            CurrentOption[Layer.Hair] = 1;
 
             if (_paperDoll != null)
             {
@@ -420,6 +419,11 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
 
             // Hair
             CharacterCreationValues.ComboContent content = CharacterCreationValues.GetHairComboContent(_characterInfo.IsFemale, race);
+
+            // random style, skipping index 0 ("none"): the doll always has hair
+            CurrentOption[Layer.Hair] = content.Labels.Length > 1
+                ? RandomHelper.GetValue(1, content.Labels.Length - 1)
+                : 0;
 
             bool isAsianLang = string.Compare(Settings.GlobalSettings.Language, "CHT", StringComparison.InvariantCultureIgnoreCase) == 0 ||
                 string.Compare(Settings.GlobalSettings.Language, "KOR", StringComparison.InvariantCultureIgnoreCase) == 0 ||
@@ -457,6 +461,11 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             if (!_characterInfo.IsFemale && race != RaceType.ELF)
             {
                 content = CharacterCreationValues.GetFacialHairComboContent(race);
+
+                // random starting facial hair style, skipping index 0 ("none")
+                CurrentOption[Layer.Beard] = content.Labels.Length > 1
+                    ? RandomHelper.GetValue(1, content.Labels.Length - 1)
+                    : 0;
 
                 Add
                 (
@@ -502,6 +511,14 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                 pallet.Length >> 3
             );
 
+            // Shirt + Pants: one color family, nearby shades, so the outfit
+            // looks coordinated. The color grid advances one color family per
+            // ColorPickerBox.HueStep, each family holding 5 shades; the grid
+            // span is hue 3..998, so stay inside it.
+            int outfitFamily = RandomHelper.GetValue(0, 197) * ColorPickerBox.HueStep + 2; // 2 .. 992
+            ushort shirtHue = (ushort) (outfitFamily + RandomHelper.GetValue(0, 4));
+            ushort pantsHue = (ushort) (outfitFamily + Math.Max(0, RandomHelper.GetValue(-1, 1)));
+
             // Shirt Color
             AddCustomColorPicker
             (
@@ -511,7 +528,8 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                 Layer.Shirt,
                 3000440,
                 10,
-                20
+                20,
+                (ushort?) shirtHue
             );
 
             // Pants Color
@@ -525,7 +543,8 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                     Layer.Pants,
                     3000441,
                     10,
-                    20
+                    20,
+                    (ushort?) pantsHue
                 );
             }
 
@@ -545,8 +564,8 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
 
             if (!_characterInfo.IsFemale && race != RaceType.ELF)
             {
-                // Facial
-                pallet = CharacterCreationValues.GetHairPallet(race);
+                // Facial: keeps the same color as the randomized hair so both match
+                ushort? hairHue = CurrentColorOption.TryGetValue(Layer.Hair, out var hairOption) ? hairOption.Item2 : (ushort?) null;
 
                 AddCustomColorPicker
                 (
@@ -556,7 +575,8 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                     Layer.Beard,
                     race == RaceType.GARGOYLE ? 1112512 : 3000446,
                     8,
-                    pallet.Length >> 3
+                    pallet.Length >> 3,
+                    hairHue
                 );
             }
 
@@ -584,7 +604,8 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             Layer layer,
             int clilocLabel,
             int rows,
-            int columns
+            int columns,
+            ushort? forcedHue = null
         )
         {
             CustomColorPicker colorPicker;
@@ -598,7 +619,8 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                     clilocLabel,
                     pallet,
                     rows,
-                    columns
+                    columns,
+                    forcedHue
                 )
                 {
                     X = x, Y = y
@@ -1031,7 +1053,7 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             private readonly ushort[] _pallet;
             private readonly Gump _gump;
 
-            public CustomColorPicker(Gump gump, Layer layer, int label, ushort[] pallet, int rows, int columns)
+            public CustomColorPicker(Gump gump, Layer layer, int label, ushort[] pallet, int rows, int columns, ushort? initialHue = null)
             {
                 _gump = gump;
                 Width = 121;
@@ -1060,9 +1082,29 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                     }
                 );
 
+                // Random starting color, unless a matching hue was forced from
+                // another picker (e.g. facial hair keeps the hair color, or the
+                // coordinated shirt/pants outfit). Non-palette pickers pick any
+                // hue; palette ones start at index 2: the first entries are plain
+                // white / extreme shades that look bad as a default.
+                ushort swatchHue;
+
+                if (initialHue.HasValue)
+                {
+                    swatchHue = initialHue.Value;
+                }
+                else if (pallet == null || pallet.Length == 0)
+                {
+                    swatchHue = (ushort) RandomHelper.GetValue(2, 999);
+                }
+                else
+                {
+                    swatchHue = pallet[RandomHelper.GetValue(2, pallet.Length - 1)];
+                }
+
                 Add
                 (
-                    _colorPicker = new ColorBox(121, 23, (ushort) ((pallet?[0] ?? 1) + 1))
+                    _colorPicker = new ColorBox(121, 23, swatchHue)
                     {
                         X = 1,
                         Y = 15
