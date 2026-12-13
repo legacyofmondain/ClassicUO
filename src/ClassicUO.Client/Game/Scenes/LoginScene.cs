@@ -15,6 +15,7 @@ using ClassicUO.Utility.Logging;
 using Microsoft.Xna.Framework;
 using SDL3;
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
@@ -64,6 +65,12 @@ namespace ClassicUO.Game.Scenes
 
         private static readonly string[] _preSplashVideos = { "osilogo.bik", "ealogo.bik" };
         private static readonly string _postSplashVideo = "intro.bik";
+
+        /// <summary>
+        ///     The splash gump shows once per process: logout/reconnect returns
+        ///     to the login gump directly.
+        /// </summary>
+        private static bool _splashShown;
         public (int min, int max) LoginDelay { get; private set; }
 
 
@@ -112,16 +119,9 @@ namespace ClassicUO.Game.Scenes
 
             UIManager.Add(new LoginBackground(_world));
 
-            // startup sequence: osilogo.bik -> ealogo.bik -> splash gump (3s)
-            // -> intro.bik -> the login gump + its music are revealed when
-            // everything completes
-            if (StartIntroSequence())
-            {
-                // login music starts when the login is revealed, after the video
-                return;
-            }
-
-            ShowLogin();
+            // startup sequence: [intro videos once per session] -> splash gump
+            // (3s hold) -> the login gump + its music are revealed
+            StartIntroSequence();
 
             if (CanAutologin && CurrentLoginStep != LoginSteps.Main || CUOEnviroment.SkipLoginScreen)
             {
@@ -135,16 +135,48 @@ namespace ClassicUO.Game.Scenes
         }
 
         /// <summary>
-        ///     Builds and adds the startup sequence: osilogo.bik -> ealogo.bik ->
-        ///     splash gump (3s hold) -> intro.bik. The login gump and its music
-        ///     are revealed when everything completes. Returns false when none
-        ///     of the videos exist and the splash was added directly.
+        ///     Builds and adds the startup sequence, ONCE per process: the
+        ///     osilogo.bik / ealogo.bik movies (when playvideos is enabled),
+        ///     then the splash gump (3s hold), then intro.bik with its
+        ///     captions - after which the login gump and its music are
+        ///     revealed. Every later return to the login scene (logout,
+        ///     reconnect) shows the login gump directly: no videos, no splash.
         /// </summary>
-        private bool StartIntroSequence()
+        private void StartIntroSequence()
         {
+            Point size = CurrentUiSize();
+
+            if (_splashShown)
+            {
+                ShowLogin();
+
+                return;
+            }
+
+            _splashShown = true;
+
             if (!Settings.GlobalSettings.PlayVideos)
             {
-                return false;
+                UIManager.Add(new SplashGump(_world, size, ShowLogin));
+
+                return;
+            }
+
+            string introBik = FindBik(_postSplashVideo);
+
+            Action splashStep = ShowLogin;
+
+            if (introBik != null)
+            {
+                string[] captions = LoadIntroCaptions();
+
+                splashStep = () =>
+                    UIManager.Add(new IntroVideoGump(
+                        _world,
+                        new List<string> { introBik },
+                        ShowLogin,
+                        captions
+                    ));
             }
 
             List<string> preSplash = new List<string>();
@@ -159,34 +191,16 @@ namespace ClassicUO.Game.Scenes
                 }
             }
 
-            string introBik = FindBik(_postSplashVideo);
-
-            if (preSplash.Count == 0 && introBik == null)
-            {
-                return false;
-            }
-
-            Point size = CurrentUiSize();
-
-            // splash -> intro.bik -> login (skips the pre-splash list when the
-            // intro itself is absent)
-            string[] captions = LoadIntroCaptions();
-
-            Action afterSplash = introBik != null
-                ? () => UIManager.Add(new IntroVideoGump(_world, new List<string> { introBik }, ShowLogin, captions))
-                : ShowLogin;
-
             if (preSplash.Count > 0)
             {
+                // pre-splash logo movies run first, THEN the splash step
                 UIManager.Add(new IntroVideoGump(_world, preSplash, () =>
-                    UIManager.Add(new SplashGump(_world, size, afterSplash))));
-            }
-            else
-            {
-                afterSplash();
+                    UIManager.Add(new SplashGump(_world, size, splashStep))));
+
+                return;
             }
 
-            return true;
+            UIManager.Add(new SplashGump(_world, size, splashStep));
         }
 
         private void ShowLogin()
@@ -205,6 +219,23 @@ namespace ClassicUO.Game.Scenes
                 Math.Max(320, ui.Width),
                 Math.Max(240, ui.Height)
             );
+        }
+
+        private static string FindBik(string name)
+        {
+            // intros live in the <ultimaonlinedirectory>\Music folder
+            string baseDir = Settings.GlobalSettings.UltimaOnlineDirectory;
+
+            string path = System.IO.Path.Combine(baseDir ?? string.Empty, "Music", name);
+
+            if (System.IO.File.Exists(path))
+            {
+                return path;
+            }
+
+            path = System.IO.Path.Combine(baseDir ?? string.Empty, name);
+
+            return System.IO.File.Exists(path) ? path : null;
         }
 
         /// <summary>
@@ -245,15 +276,14 @@ namespace ClassicUO.Game.Scenes
             }
 
             // scan for the TEXT chunk (id, be32 size, payload) and split its
-            //  -separated caption records
+            // \0-separated caption records
             int textPos = -1;
             int textSize = 0;
 
-            for (int i = 0; data != null && i + 12 <= data.Length - 8; i++)
+            for (int i = 0; i + 12 <= data.Length; i++)
             {
                 if (data[i] == (byte) 'T' && data[i + 1] == (byte) 'E' && data[i + 2] == (byte) 'X' && data[i + 3] == (byte) 'T')
                 {
-                    // chunk layout: id (4 bytes) then be32 size then payload
                     textSize = (data[i + 4] << 24) | (data[i + 5] << 16) | (data[i + 6] << 8) | data[i + 7];
                     textPos = i + 8;
 
@@ -268,26 +298,7 @@ namespace ClassicUO.Game.Scenes
 
             string payload = System.Text.Encoding.Latin1.GetString(data, textPos, textSize);
 
-            string[] records = payload.Split('\0');
-
-            return records.Length > 0 ? records : null;
-        }
-
-        private static string FindBik(string name)
-        {
-            // intros live in the <ultimaonlinedirectory>\Music folder
-            string baseDir = Settings.GlobalSettings.UltimaOnlineDirectory;
-
-            string path = System.IO.Path.Combine(baseDir ?? string.Empty, "Music", name);
-
-            if (System.IO.File.Exists(path))
-            {
-                return path;
-            }
-
-            path = System.IO.Path.Combine(baseDir ?? string.Empty, name);
-
-            return System.IO.File.Exists(path) ? path : null;
+            return payload.Split('\0');
         }
 
         /// <summary>

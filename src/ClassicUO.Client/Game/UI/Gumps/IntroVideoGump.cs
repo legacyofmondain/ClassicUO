@@ -30,7 +30,7 @@ namespace ClassicUO.Game.UI.Gumps
         private Point _uiSize;
         private float _frameAccumulator;
         private bool _finishedSequence;
-        private const uint CAPTION_START_SECONDS = 10;
+        private const uint CAPTION_START_SECONDS = 9;
 
         private readonly string[] _captions;
         private uint _captionStartFrames;

@@ -3,8 +3,10 @@
 using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI.Controls;
 using ClassicUO.Renderer;
+using ClassicUO.Utility;
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace ClassicUO.Game.UI.Gumps
 {
@@ -18,10 +20,29 @@ namespace ClassicUO.Game.UI.Gumps
 
         private float _elapsed;
         private Action _onFinished;
+        private readonly ushort _graphic;
+        private readonly bool _flipped;
+
+        // candidate splash arts; the pick is made once per launch
+        private static readonly ushort[] _graphicCandidates =
+        {
+            0x111, 0x117, 0x0, 0x10F, 0x110, 0x115
+        };
 
         public SplashGump(World world, Point logicalSize, Action onFinished = null) : base(world, 0, 0)
         {
             _onFinished = onFinished;
+
+            ushort graphic = _graphicCandidates[RandomHelper.GetValue(0, _graphicCandidates.Length - 1)];
+
+            if (graphic == 0x0)
+            {
+                // gump 0x0 ships upside down and is flipped when drawn
+                _flipped = true;
+            }
+
+            _graphic = graphic;
+
             CanMove = false;
             CanCloseWithRightClick = false;
             CanCloseWithEsc = false;
@@ -66,6 +87,50 @@ namespace ClassicUO.Game.UI.Gumps
             }
         }
 
+        private void DrawSplashArt(
+            UltimaBatcher2D batcher,
+            ushort graphic,
+            int x,
+            int y,
+            Vector3 hueVector,
+            float layerDepth,
+            bool flipped
+        )
+        {
+            ref readonly var gumpInfo = ref Client.Game.UO.Gumps.GetGump(graphic);
+
+            if (gumpInfo.Texture == null || gumpInfo.UV.Width == 0 || gumpInfo.UV.Height == 0)
+            {
+                return;
+            }
+
+            if (flipped)
+            {
+                // gump 0x0 ships upside down: flip it vertically in place
+                batcher.Draw(
+                    gumpInfo.Texture,
+                    new Rectangle(x, y, Width, Height),
+                    gumpInfo.UV,
+                    hueVector,
+                    0f,
+                    Vector2.Zero,
+                    SpriteEffects.FlipVertically,
+                    layerDepth
+                );
+            }
+            else
+            {
+                // unflipped: plain top-left draw
+                batcher.Draw(
+                    gumpInfo.Texture,
+                    new Rectangle(x, y, Width, Height),
+                    gumpInfo.UV,
+                    hueVector,
+                    layerDepth
+                );
+            }
+        }
+
         public override bool AddToRenderLists(RenderLists renderLists, int x, int y, ref float layerDepthRef)
         {
             const float alpha = 1f;
@@ -83,18 +148,7 @@ namespace ClassicUO.Game.UI.Gumps
                     layerDepth
                 );
 
-                ref readonly var gumpInfo = ref Client.Game.UO.Gumps.GetGump(0x111);
-
-                if (gumpInfo.Texture != null && gumpInfo.UV.Width > 0 && gumpInfo.UV.Height > 0)
-                {
-                    batcher.Draw(
-                        gumpInfo.Texture,
-                        new Rectangle(x, y, Width, Height),
-                        gumpInfo.UV,
-                        hueVector,
-                        layerDepth
-                    );
-                }
+                DrawSplashArt(batcher, _graphic, x, y, hueVector, layerDepth, _flipped);
 
                 return true;
             });

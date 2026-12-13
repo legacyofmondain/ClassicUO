@@ -500,15 +500,17 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             // Skin
             ushort[] pallet = CharacterCreationValues.GetSkinPallet(race);
 
+            int skinColumns = (pallet.Length + 7) / 8;
+
             AddCustomColorPicker
             (
                 489,
                 141,
-                pallet,
+                PadPalette(pallet, 8 * skinColumns),
                 Layer.Invalid,
                 3000183,
                 8,
-                pallet.Length >> 3
+                skinColumns
             );
 
             // Shirt + Pants: one color family, nearby shades, so the outfit
@@ -550,16 +552,17 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
 
             // Hair
             pallet = CharacterCreationValues.GetHairPallet(race);
+            int hairColumns = (pallet.Length + 7) / 8;
 
             AddCustomColorPicker
             (
                 489,
                 267,
-                pallet,
+                PadPalette(pallet, 8 * hairColumns),
                 Layer.Hair,
                 race == RaceType.GARGOYLE ? 1112322 : 3000184,
                 8,
-                pallet.Length >> 3
+                hairColumns
             );
 
             if (!_characterInfo.IsFemale && race != RaceType.ELF)
@@ -571,7 +574,7 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                 (
                     489,
                     309,
-                    pallet,
+                    PadPalette(pallet, 8 * hairColumns),
                     Layer.Beard,
                     race == RaceType.GARGOYLE ? 1112512 : 3000446,
                     8,
@@ -594,6 +597,28 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             );
 
             _paperDoll.RequestUpdate();
+        }
+
+        /// <summary>
+        ///     Pads a palette to the exact size of its picker grid (rows x
+        ///     columns) so every grid cell has a valid entry. The last real hue
+        ///     is repeated; padding never introduces colors beyond the palette.
+        /// </summary>
+        private static ushort[] PadPalette(ushort[] pallet, int cellCount)
+        {
+            if (pallet == null || pallet.Length >= cellCount)
+            {
+                return pallet;
+            }
+
+            ushort[] padded = new ushort[cellCount];
+
+            for (int i = 0; i < cellCount; i++)
+            {
+                padded[i] = pallet[Math.Min(i, pallet.Length - 1)];
+            }
+
+            return padded;
         }
 
         private void AddCustomColorPicker
