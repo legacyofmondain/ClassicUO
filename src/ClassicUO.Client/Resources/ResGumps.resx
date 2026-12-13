@@ -420,6 +420,9 @@
   <data name="ScreenZoom" xml:space="preserve">
     <value>Screen zoom:</value>
   </data>
+  <data name="Stats" xml:space="preserve">
+    <value>Stats</value>
+  </data>
   <data name="DefaultZoom" xml:space="preserve">
     <value>Default zoom:</value>
   </data>

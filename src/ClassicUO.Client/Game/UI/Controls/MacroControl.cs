@@ -29,7 +29,7 @@ namespace ClassicUO.Game.UI.Controls
             OpenMacroOptions
         }
 
-        public MacroControl(Gumps.Gump gump, string name, bool isFastAssign = false)
+        public MacroControl(Gumps.Gump gump, string name, bool isFastAssign = false, int scrollAreaHeight = 280, int scrollAreaWidth = 280)
         {
             CanMove = true;
             _gump = gump;
@@ -102,8 +102,8 @@ namespace ClassicUO.Game.UI.Controls
                 );
             }
 
-            var scrollAreaH = isFastAssign ? 80 : 280;
-            var scrollAreaW = isFastAssign ? 230 : 280;
+            var scrollAreaH = isFastAssign ? 80 : scrollAreaHeight;
+            var scrollAreaW = isFastAssign ? 230 : scrollAreaWidth;
 
             ScrollArea area = new ScrollArea
             (
@@ -115,6 +115,10 @@ namespace ClassicUO.Game.UI.Controls
             );
 
             Add(area);
+
+            // expose the real bounds so scroll areas / layouts can measure us
+            Width = scrollAreaW + 20;
+            Height = area.Y + scrollAreaH + 5;
 
             _databox = new DataBox(0, 0, 280, 280)
             {

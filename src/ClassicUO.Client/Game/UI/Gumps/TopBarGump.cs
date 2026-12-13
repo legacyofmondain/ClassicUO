@@ -56,16 +56,13 @@ namespace ClassicUO.Game.UI.Gumps
 
             int[][] textTable =
             {
+                new[] { 1, (int)Buttons.WorldMap },
                 new[] { 0, (int)Buttons.Map },
                 new[] { 1, (int)Buttons.Paperdoll },
                 new[] { 1, (int)Buttons.Inventory },
                 new[] { 1, (int)Buttons.Journal },
                 new[] { 0, (int)Buttons.Chat },
                 new[] { 0, (int)Buttons.Help },
-                new[] { 1, (int)Buttons.WorldMap },
-                new[] { 0, (int)Buttons.Info },
-                new[] { 0, (int)Buttons.Debug },
-                new[] { 1, (int)Buttons.NetStats },
                 new[] { 1, (int)Buttons.UOStore },
                 new[] { 1, (int)Buttons.GlobalChat }
             };
@@ -74,16 +71,13 @@ namespace ClassicUO.Game.UI.Gumps
 
             string[] texts =
             {
+                StringHelper.CapitalizeAllWords(cliloc.GetString(1015233, ResGumps.WorldMap)),
                 cliloc.GetString(3000430, ResGumps.Map),
                 cliloc.GetString(3000133, ResGumps.Paperdoll),
                 cliloc.GetString(3000431, ResGumps.Inventory),
                 cliloc.GetString(3000129, ResGumps.Journal),
                 cliloc.GetString(3000131, ResGumps.Chat),
                 cliloc.GetString(3000134, ResGumps.Help),
-                StringHelper.CapitalizeAllWords(cliloc.GetString(1015233, ResGumps.WorldMap)),
-                cliloc.GetString(1079449, ResGumps.Info),
-                cliloc.GetString(1042237, ResGumps.Debug),
-                cliloc.GetString(3000169, ResGumps.NetStats),
                 cliloc.GetString(1158008, ResGumps.UOStore),
                 cliloc.GetString(1158390, ResGumps.GlobalChat)
             };
@@ -257,39 +251,6 @@ namespace ClassicUO.Game.UI.Gumps
 
                     break;
 
-                case Buttons.Debug:
-
-                    DebugGump debugGump = UIManager.GetGump<DebugGump>();
-
-                    if (debugGump == null)
-                    {
-                        debugGump = new DebugGump(World, 100, 100);
-                        UIManager.Add(debugGump);
-                    }
-                    else
-                    {
-                        debugGump.IsVisible = !debugGump.IsVisible;
-                        debugGump.SetInScreen();
-                    }
-
-                    break;
-
-                case Buttons.NetStats:
-                    NetworkStatsGump netstatsgump = UIManager.GetGump<NetworkStatsGump>();
-
-                    if (netstatsgump == null)
-                    {
-                        netstatsgump = new NetworkStatsGump(World, 100, 100);
-                        UIManager.Add(netstatsgump);
-                    }
-                    else
-                    {
-                        netstatsgump.IsVisible = !netstatsgump.IsVisible;
-                        netstatsgump.SetInScreen();
-                    }
-
-                    break;
-
                 case Buttons.WorldMap:
                     GameActions.OpenWorldMap(World);
 
@@ -299,16 +260,13 @@ namespace ClassicUO.Game.UI.Gumps
 
         private enum Buttons
         {
+            WorldMap,
             Map,
             Paperdoll,
             Inventory,
             Journal,
             Chat,
             Help,
-            WorldMap,
-            Info,
-            Debug,
-            NetStats,
             UOStore,
             GlobalChat
         }

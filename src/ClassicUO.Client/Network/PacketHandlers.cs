@@ -28,6 +28,8 @@ namespace ClassicUO.Network
 
         private static uint _requestedGridLoot;
 
+        private static readonly HashSet<ushort> _loggedGumpBackgroundStyles = new();
+
         private static readonly TextFileParser _parser = new TextFileParser(
             string.Empty,
             new[] { ' ' },
@@ -6907,6 +6909,16 @@ namespace ClassicUO.Network
                     string.Equals(entry, "resizepic", StringComparison.InvariantCultureIgnoreCase)
                 )
                 {
+                    // diagnostics: which background art each server gump uses
+                    // (e.g. the help menu), so client panels can match it - logged
+                    // once per distinct style per session
+                    ushort styleId = UInt16Converter.Parse(gparams[3]);
+
+                    if (_loggedGumpBackgroundStyles.Add(styleId))
+                    {
+                        Log.Trace($"server gump uses background art 0x{styleId:X4} ({styleId})");
+                    }
+
                     gump.Add(new ResizePic(gparams), page);
                 }
                 else if (string.Equals(entry, "text", StringComparison.InvariantCultureIgnoreCase))

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+﻿// SPDX-License-Identifier: BSD-2-Clause
 
 using ClassicUO.Assets;
 using ClassicUO.Configuration;
@@ -159,15 +159,14 @@ namespace ClassicUO.Game.UI.Gumps
 
         public OptionsGump(World world) : base(world, 0, 0)
         {
+            // the parchment panel with the same border as the help menu
+            // (the server's HelpGump uses background style 2600 / 0x0A28)
             Add
             (
-                new AlphaBlendControl(0.95f)
+                new ResizePic(0x0A28)
                 {
-                    X = 1,
-                    Y = 1,
-                    Width = WIDTH - 2,
-                    Height = HEIGHT - 2,
-                    Hue = 999
+                    Width = WIDTH,
+                    Height = HEIGHT
                 }
             );
 
@@ -178,9 +177,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.General
@@ -191,9 +190,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Sound
@@ -204,9 +203,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Video
@@ -217,9 +216,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Macros
@@ -230,9 +229,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Tooltip
@@ -243,9 +242,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Fonts
@@ -256,9 +255,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Speech
@@ -269,9 +268,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.CombatSpells
@@ -282,9 +281,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Counters
@@ -295,9 +294,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.InfoBar
@@ -308,9 +307,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Containers
@@ -321,9 +320,9 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.SwitchPage,
                     ResGumps.Experimental
@@ -334,9 +333,22 @@ namespace ClassicUO.Game.UI.Gumps
             (
                 new NiceButton
                 (
-                    10,
-                    10 + 30 * i++,
-                    140,
+                    20,
+                    55 + 27 * i++,
+                    130,
+                    25,
+                    ButtonAction.SwitchPage,
+                    ResGumps.Stats
+                ) { ButtonParameter = 13 }
+            );
+
+            Add
+            (
+                new NiceButton
+                (
+                    20,
+                    55 + 27 * i++,
+                    130,
                     25,
                     ButtonAction.Activate,
                     ResGumps.IgnoreListManager
@@ -359,7 +371,7 @@ namespace ClassicUO.Game.UI.Gumps
             );
 
             int offsetX = 60;
-            int offsetY = 60;
+            int offsetY = 45; // keep clear of the bottom border art
 
             Add
             (
@@ -421,6 +433,7 @@ namespace ClassicUO.Game.UI.Gumps
             BuildInfoBar();
             BuildContainers();
             BuildExperimental();
+            BuildStats();
 
             ChangePage(1);
         }
@@ -446,9 +459,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -1445,9 +1458,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -1565,9 +1578,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -1978,9 +1991,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                52 + 25 + 4,
+                103,
                 150,
-                360,
+                332,
                 true
             );
 
@@ -1989,7 +2002,7 @@ namespace ClassicUO.Game.UI.Gumps
                 new Line
                 (
                     190,
-                    52 + 25 + 2,
+                    100,
                     150,
                     1,
                     Color.Gray.PackedValue
@@ -2002,9 +2015,9 @@ namespace ClassicUO.Game.UI.Gumps
                 new Line
                 (
                     191 + 150,
-                    21,
+                    103,
                     1,
-                    418,
+                    332,
                     Color.Gray.PackedValue
                 ),
                 PAGE
@@ -2013,7 +2026,7 @@ namespace ClassicUO.Game.UI.Gumps
             NiceButton addButton = new NiceButton
             (
                 190,
-                20,
+                55,
                 130,
                 20,
                 ButtonAction.Activate,
@@ -2025,7 +2038,7 @@ namespace ClassicUO.Game.UI.Gumps
             NiceButton delButton = new NiceButton
             (
                 190,
-                52,
+                78,
                 130,
                 20,
                 ButtonAction.Activate,
@@ -2090,10 +2103,10 @@ namespace ClassicUO.Game.UI.Gumps
 
                         _macroControl?.Dispose();
 
-                        _macroControl = new MacroControl(this, name)
+                        _macroControl = new MacroControl(this, name, false, 275, 270)
                         {
                             X = 400,
-                            Y = 20
+                            Y = 55
                         };
 
                         manager.PushToBack(_macroControl.Macro);
@@ -2123,10 +2136,10 @@ namespace ClassicUO.Game.UI.Gumps
                         {
                             _macroControl?.Dispose();
 
-                            _macroControl = new MacroControl(this, name)
+                            _macroControl = new MacroControl(this, name, false, 275, 270)
                             {
                                 X = 400,
-                                Y = 20
+                                Y = 55
                             };
 
                             Add(_macroControl, PAGE);
@@ -2243,10 +2256,10 @@ namespace ClassicUO.Game.UI.Gumps
 
                     _macroControl?.Dispose();
 
-                    _macroControl = new MacroControl(this, m.Name)
+                    _macroControl = new MacroControl(this, m.Name, false, 275, 270)
                     {
                         X = 400,
-                        Y = 20
+                        Y = 55
                     };
 
                     Add(_macroControl, PAGE);
@@ -2265,9 +2278,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -2373,9 +2386,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -2442,9 +2455,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -2775,9 +2788,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -3027,9 +3040,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -3145,6 +3158,31 @@ namespace ClassicUO.Game.UI.Gumps
             Add(rightArea, PAGE);
         }
 
+        private void BuildStats()
+        {
+            const int PAGE = 13;
+
+            ScrollArea rightArea = new ScrollArea
+            (
+                190,
+                65,
+                WIDTH - 210,
+                370,
+                true
+            );
+
+            rightArea.Add
+            (
+                new StatsControl(World)
+                {
+                    X = 5,
+                    Y = 5
+                }
+            );
+
+            Add(rightArea, PAGE);
+        }
+
         private void BuildExperimental()
         {
             const int PAGE = 12;
@@ -3152,9 +3190,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -3263,9 +3301,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -3391,9 +3429,9 @@ namespace ClassicUO.Game.UI.Gumps
             ScrollArea rightArea = new ScrollArea
             (
                 190,
-                20,
+                65,
                 WIDTH - 210,
-                420,
+                370,
                 true
             );
 
@@ -4463,16 +4501,6 @@ namespace ClassicUO.Game.UI.Gumps
                     layerDepth
                 );
 
-                batcher.DrawRectangle
-                (
-                    SolidColorTextureCache.GetTexture(Color.Gray),
-                    x,
-                    y,
-                    Width,
-                    Height,
-                    hueVector,
-                    layerDepth
-                );
                 return true;
             });
 
