@@ -1,5 +1,8 @@
 # Legacy of Moundain ClassicUO fork
 
+- Features and bug fixes are meant to emulate publish 43 before the influence of Mythic and Broadsword.
+- Updated with changes from original repository regularly.
+
 ## Features
 
 - Origin, EA and intro video(subtitled) restored.
@@ -14,9 +17,6 @@
 - Options screen now matches the old options menu style and has a new stats section which provides more info than the connection and debug buttons that were on the top bar.
 - Help menu title string now centered properly.
 - Other small fixes introduced to support 5.0.9.1 client.
-- Updated with changes from original repository regularly.
-
-# Original Repo README
 
 <p align="center">
     <img src="https://i.imgur.com/CgpwyIQ.png" width="190" height="200" >
