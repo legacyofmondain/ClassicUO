@@ -30,7 +30,7 @@ namespace ClassicUO.Game.UI.Gumps
         private Point _uiSize;
         private float _frameAccumulator;
         private bool _finishedSequence;
-        private const uint CAPTION_START_SECONDS = 9;
+        private const uint CAPTION_START_SECONDS = 7;
 
         private readonly string[] _captions;
         private uint _captionStartFrames;
@@ -197,10 +197,11 @@ namespace ClassicUO.Game.UI.Gumps
         {
             if (_captionText == null)
             {
-                // the authentic Ultima Online font (fonts.mul): unicode font 1
+                // pre-2024 UO ui font (fonts.mul): unicode font 1; hue 0x43B
+                // renders the glyphs as light cyan
                 _captionText = RenderedText.Create(
                     string.Empty,
-                    hue: 0x35,
+                    hue: 0x43B,
                     font: 1,
                     isunicode: true
                 );
@@ -338,7 +339,7 @@ namespace ClassicUO.Game.UI.Gumps
                         Vector2 size = new Vector2(_captionText.Width, _captionText.Height);
                         Vector2 pos = new Vector2(x + (Width - size.X) / 2f, y + Height - size.Y - 20);
 
-                        _captionText.Draw(batcher, (int) pos.X, (int) pos.Y, layerDepth, hue: 0x35);
+                        _captionText.Draw(batcher, (int) pos.X, (int) pos.Y, layerDepth, hue: 0x43B);
                     }
 
                     return true;

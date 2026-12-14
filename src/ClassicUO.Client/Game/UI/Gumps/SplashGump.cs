@@ -26,7 +26,7 @@ namespace ClassicUO.Game.UI.Gumps
         // candidate splash arts; the pick is made once per launch
         private static readonly ushort[] _graphicCandidates =
         {
-            0x111, 0x117, 0x0, 0x10F, 0x110, 0x115
+            0x111, // 0x117, 0x0, 0x10F, 0x110, 0x115
         };
 
         public SplashGump(World world, Point logicalSize, Action onFinished = null) : base(world, 0, 0)
