@@ -393,6 +393,12 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
         {
             RaceType race = _characterInfo.Race;
 
+            // drop the previous gender's (style, hue) selections: the pickers
+            // below are rebuilt with fresh random colors, and AddCustomColorPicker
+            // would otherwise keep reusing the stale hues from the dictionary
+            // (its SetSelectedIndex path is a no-op while the picker grid is closed)
+            CurrentColorOption.Clear();
+
             CurrentOption[Layer.Beard] = 0;
 
             if (_paperDoll != null)
