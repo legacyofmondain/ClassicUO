@@ -123,19 +123,19 @@ namespace ClassicUO.Game.UI.Gumps.Login
 
                 Add
                 (
-                    new Label($"UO Version {Settings.GlobalSettings.ClientVersion}", false, 0x034E, font: 9)
+                    new Label($"Legacy of Mondain Client {CUOEnviroment.LegacyOfMondainVersion}", false, 0x047F, font: 9)
                     {
-                        X = 286,
-                        Y = 453
+                        X = 128,
+                        Y = 451
                     }
                 );
 
                 Add
                 (
-                    new Label(string.Format(ResGumps.CUOVersion0, CUOEnviroment.Version), false, 0x034E, font: 9)
+                    new Label($"Original Client {Settings.GlobalSettings.ClientVersion} & ClassicUO {CUOEnviroment.Version}", false, 0x047F, font: 9)
                     {
-                        X = 286,
-                        Y = 465
+                        X = 128,
+                        Y = 463
                     }
                 );
 
@@ -213,19 +213,19 @@ namespace ClassicUO.Game.UI.Gumps.Login
 
                 Add
                 (
-                    new Label($"UO Version {Settings.GlobalSettings.ClientVersion}.", false, 0x0481, font: 9)
+                    new Label($"Legacy of Mondain Client Version {CUOEnviroment.LegacyOfMondainVersion}", false, 0x047F, font: 9)
                     {
-                        X = 286,
-                        Y = 453
+                        X = 218,
+                        Y = 441
                     }
                 );
 
                 Add
                 (
-                    new Label(string.Format(ResGumps.CUOVersion0, CUOEnviroment.Version), false, 0x0481, font: 9)
+                    new Label($"UO Version {Settings.GlobalSettings.ClientVersion} - ClassicUO Version {CUOEnviroment.Version}", false, 0x047F, font: 9)
                     {
-                        X = 286,
-                        Y = 465
+                        X = 218,
+                        Y = 453
                     }
                 );
 

@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 
@@ -24,6 +25,17 @@ namespace ClassicUO
         public static readonly bool IsUnix = !IsWindows;
 
         public static readonly string Version = Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString() ?? "0.0.0.0";
+
+        /// <summary>
+        ///     The Legacy of Mondain client fork version (1.0.0.0), separate from
+        ///     the ClassicUO base version this client is built on (the assembly
+        ///     version).
+        /// </summary>
+        public static readonly string LegacyOfMondainVersion = Assembly
+            .GetEntryAssembly()?
+            .GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>()
+            ?.FirstOrDefault(a => a.Key == "LegacyOfMondainVersion")
+            ?.Value ?? "1.0.0.0";
         public static readonly string ExecutablePath =
 #if NETFRAMEWORK
            AppContext.BaseDirectory; // Path.GetDirectoryName(Assembly.GetEntryAssembly()?.Location);
