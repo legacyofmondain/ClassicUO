@@ -10,11 +10,15 @@
 - Characters are created with random clothing and hair colors and styles.
 - City selection is only shown when creating advanced characters.
 - Top bar cleaned with no more stats, debug and <?> button that doesn't work.
-- World map now shows before map in the button bar.
-- World map shows map list with facet names.
-- World map messages cleaned.
-- World is now compatible with map files before patch 6.0.0.0 (caching not available for now).
-- Options screen now matches the old options menu style and has a new stats section which provides more info than the connection and debug buttons that were on the top bar.
+- World map:
+  - button shows before map in the button bar.
+  - shows map list with facet names.
+  - has system messages cleaned.
+  - is compatible with map files before patch 6.0.0.0 (caching not available for now).
+- Options screen: 
+  - now matches the old options menu style 
+  - has a new stats section which provides more info than the connection and debug buttons that were on the top bar.
+  - macro actions do not show options for later clients.
 - Help menu title string now centered properly.
 - Other small fixes introduced to support 5.0.9.1 client.
 
