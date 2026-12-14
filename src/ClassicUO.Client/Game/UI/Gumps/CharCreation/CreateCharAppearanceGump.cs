@@ -517,7 +517,9 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
             // looks coordinated. The color grid advances one color family per
             // ColorPickerBox.HueStep, each family holding 5 shades; the grid
             // span is hue 3..998, so stay inside it.
-            int outfitFamily = RandomHelper.GetValue(0, 197) * ColorPickerBox.HueStep + 2; // 2 .. 992
+            // +3: ColorPickerBox swatches for the null-palette grid are
+            // hue 3 + 5*k, so the outfit must land on selectable swatches
+            int outfitFamily = RandomHelper.GetValue(0, 197) * ColorPickerBox.HueStep + 3; // 3 .. 993
             ushort shirtHue = (ushort) (outfitFamily + RandomHelper.GetValue(0, 4));
             ushort pantsHue = (ushort) (outfitFamily + Math.Max(0, RandomHelper.GetValue(-1, 1)));
 
@@ -1124,7 +1126,9 @@ namespace ClassicUO.Game.UI.Gumps.CharCreation
                 }
                 else
                 {
-                    swatchHue = pallet[RandomHelper.GetValue(2, pallet.Length - 1)];
+                    // +1: ColorPickerBox swatches display palette[hue] + 1 (see
+                    // CreateTexture), so the pick must match a selectable swatch
+                    swatchHue = (ushort) (pallet[RandomHelper.GetValue(2, pallet.Length - 1)] + 1);
                 }
 
                 Add
